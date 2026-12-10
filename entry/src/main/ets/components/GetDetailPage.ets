@@ -4,6 +4,7 @@ import {
   CreekLogger,
   CreekManager,
   DeviceStatusType,
+  formatGetResponse,
   GetFailureCallback,
   GetSuccessCallback,
   HealthMeasureType,
@@ -241,7 +242,7 @@ export default struct GetDetailPage {
         return
       case 'bindDevice':
         CreekManager.instance.getBindDevice((devices: ScanDevice[]): void => {
-          success(JSON.stringify(devices))
+          success(devices)
         }, failure)
         return
       default:
@@ -254,8 +255,9 @@ export default struct GetDetailPage {
   private sendCommand(): void {
     this.reply = ''
     this.sending = true
-    this.executeGetCommand((text: string): void => {
+    this.executeGetCommand((data: Object): void => {
       this.sending = false
+      const text: string = formatGetResponse(data)
       this.reply = text.length > 0 ? text : '(空回复)'
     }, (code: number, message: string): void => {
       this.sending = false

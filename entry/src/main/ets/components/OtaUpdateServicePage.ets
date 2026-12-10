@@ -1,4 +1,4 @@
-import { CreekManager, FirmwareUpdateResponse } from 'mylibrary'
+import { CreekManager, FirmwareUpdateResponse, formatGetResponse } from 'mylibrary'
 import { ColorUtils } from '../utils/ColorUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 
@@ -22,17 +22,17 @@ export default struct OtaUpdateServicePage {
     this.checking = true
     this.statusText = '检查更新中...'
     this.queryResult = '正在检查固件更新...'
-    CreekManager.instance.queryFirmwareUpdate('en', (text: string): void => {
+    CreekManager.instance.queryFirmwareUpdate('en', (data: Object): void => {
       this.checking = false
-      this.queryResult = text
+      this.queryResult = formatGetResponse(data)
       try {
-        const reply = FirmwareUpdateResponse.fromJson(text)
-        const data = reply.data
-        if (reply.code === 200 && data !== undefined && data.firmwareUrl.length > 0) {
+        const reply = data as FirmwareUpdateResponse
+        const updateData = reply.data
+        if (reply.code === 200 && updateData !== undefined && updateData.firmwareUrl.length > 0) {
           this.hasUpdate = true
-          this.firmwareVersion = data.firmwareVersion
-          this.firmwareUrl = data.firmwareUrl
-          this.upgradeIntroduce = data.upgradeIntroduce
+          this.firmwareVersion = updateData.firmwareVersion
+          this.firmwareUrl = updateData.firmwareUrl
+          this.upgradeIntroduce = updateData.upgradeIntroduce
           this.statusText = '发现新版本'
           ToastUtil.success('发现新版本')
         } else {

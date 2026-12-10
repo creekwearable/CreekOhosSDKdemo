@@ -1,6 +1,7 @@
 import {
   CreekLogger,
   CreekManager,
+  formatGetResponse,
   HealthMonitorMode,
   HealthType,
   MotionRecognitionListenEventModel,
@@ -241,7 +242,8 @@ export default struct RingReminderPage {
     operate.operate = OperateType.INQUIRE
     operate.healthType = HealthType.ATRIAL_FIBRILLATION
     operate.defaultMode = HealthMonitorMode.AUTO
-    CreekManager.instance.getHealthyMonitor(operate, (text: string): void => {
+    CreekManager.instance.getHealthyMonitor(operate, (data: Object): void => {
+      const text: string = formatGetResponse(data)
       this.afMonitorOn = this.fieldValue(text, 'defaultMode') === 'AUTO'
     }, (code: number, message: string): void => {
       CreekLogger.error('RingReminderPage', `getHealthyMonitor failed: ${code}, %{public}s`, message)
@@ -252,7 +254,8 @@ export default struct RingReminderPage {
   private queryIrCalibration(): void {
     const operate = new ProtocolIrCalibrationButtonOperate()
     operate.operate = OperateType.INQUIRE
-    CreekManager.instance.getIrCalibrationButton(operate, (text: string): void => {
+    CreekManager.instance.getIrCalibrationButton(operate, (data: Object): void => {
+      const text: string = formatGetResponse(data)
       this.irCalibrationSwitchOn = this.switchOn(text, 'irCalibrationSwitch')
     }, (code: number, message: string): void => {
       CreekLogger.error('RingReminderPage', `getIrCalibrationButton failed: ${code}, %{public}s`, message)
@@ -263,7 +266,8 @@ export default struct RingReminderPage {
   private queryReminderSwitch(): void {
     this.querying = true
     this.statusText = '正在查询设备开关状态...'
-    CreekManager.instance.getWatchReminderWitch((text: string): void => {
+    CreekManager.instance.getWatchReminderWitch((data: Object): void => {
+      const text: string = formatGetResponse(data)
       this.querying = false
       this.replyText = text
       this.goalAchievedOn = this.switchOn(text, 'goalAchievedSwitch')

@@ -2,6 +2,7 @@ import util from '@ohos.util'
 import { collections } from '@kit.ArkTS'
 import {
   CreekManager,
+  formatGetResponse,
   OperateType,
   ProtocolEmergencyContactsItem,
   ProtocolEmergencyContactsOperate,
@@ -146,18 +147,18 @@ export default struct ContactPage {
   private loadContacts(): void {
     LoadingUtil.show(8000, `读取${this.modeName()}...`)
     if (this.isSos()) {
-      CreekManager.instance.getSOSContacts((text: string): void => {
+      CreekManager.instance.getSOSContacts((data: Object): void => {
         LoadingUtil.hide()
-        this.resultText = text
+        this.resultText = formatGetResponse(data)
       }, (code: number, message: string): void => {
         LoadingUtil.hide()
         this.resultText = `读取失败：${code} ${message}`
         ToastUtil.failure('读取 SOS 联系人失败')
       })
     } else {
-      CreekManager.instance.getContacts((text: string): void => {
+      CreekManager.instance.getContacts((data: Object): void => {
         LoadingUtil.hide()
-        this.resultText = text
+        this.resultText = formatGetResponse(data)
       }, (code: number, message: string): void => {
         LoadingUtil.hide()
         this.resultText = `读取失败：${code} ${message}`

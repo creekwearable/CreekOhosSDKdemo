@@ -4,6 +4,7 @@ import { ToastUtil } from '../utils/ToastUtil';
 import {
   CreekLogger,
   CreekManager,
+  formatGetResponse,
   GestureSwitch,
   GestureSwitchHidType,
   GestureType,
@@ -36,11 +37,11 @@ export default struct GestureControlPage {
   /** 查询手势控制配置 */
   private queryGesture(): void {
     LoadingUtil.show(8000, '查询手势配置...')
-    CreekManager.instance.getGesture((text: string): void => {
+    CreekManager.instance.getGesture((data: Object): void => {
       LoadingUtil.hide()
-      this.queryResult = text
+      this.queryResult = formatGetResponse(data)
       try {
-        const reply = ProtocolGestureControlInquireReply.fromJson(text)
+        const reply = data as ProtocolGestureControlInquireReply
         if (reply.gestureSwitch.length > 0) {
           const item = reply.gestureSwitch[0]
           this.gestureSwitchFlag = item.switchFlag === SwitchType.SWITCH_ON

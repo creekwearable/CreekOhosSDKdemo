@@ -25,6 +25,8 @@ import HealthMeasurePage from '../components/HealthMeasurePage';
 import RingReminderPage from '../components/RingReminderPage';
 import AiChatPage from '../components/AiChatPage';
 import AiDialPage from '../components/AiDialPage';
+import PhotoDialPage from '../components/PhotoDialPage';
+import VideoDialPage from '../components/VideoDialPage';
 import OtaUpdateServicePage from '../components/OtaUpdateServicePage';
 import HrBroadcastSwitchPage from '../components/HrBroadcastSwitchPage';
 import HealthRealtimePage from '../components/HealthRealtimePage';
@@ -34,6 +36,7 @@ import CustomFocusModePage from '../components/CustomFocusModePage';
 import SportAdjustPage from '../components/SportAdjustPage';
 import AiFeatureConfigPage from '../components/AiFeatureConfigPage';
 import HealthMonitorOperatePage from '../components/HealthMonitorOperatePage';
+import DialListPage from '../components/DialListPage';
 import deviceInfo from '@ohos.deviceInfo';
 import GestureControlPage from '../components/GestureControlPage';
 import HomeContent from '../components/HomeContent';
@@ -247,6 +250,10 @@ struct Index {
         AiChatPage()
       } else if (name === 'AiDialPage') {
         AiDialPage()
+      } else if (name === 'PhotoDialPage') {
+        PhotoDialPage()
+      } else if (name === 'VideoDialPage') {
+        VideoDialPage()
       } else if (name === 'OtaUpdateServicePage') {
         OtaUpdateServicePage()
       } else if (name === 'HrBroadcastSwitchPage') {
@@ -265,6 +272,8 @@ struct Index {
         AiFeatureConfigPage()
       } else if (name === 'HealthMonitorOperatePage') {
         HealthMonitorOperatePage()
+      } else if (name === 'DialListPage') {
+        DialListPage()
       } else {
         Text(name)
           .fontSize(20)

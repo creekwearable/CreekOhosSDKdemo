@@ -1,5 +1,6 @@
 import {
   CreekManager,
+  formatGetResponse,
   HealthMonitorMode,
   HealthType,
   NotifyType,
@@ -296,8 +297,9 @@ export default struct HealthMonitorOperatePage {
     operate.operate = OperateType.INQUIRE
     operate.healthType = this.selectedHealthType
     LoadingUtil.show(8000, '查询健康监测配置...')
-    CreekManager.instance.getHealthyMonitor(operate, (text: string): void => {
+    CreekManager.instance.getHealthyMonitor(operate, (data: Object): void => {
       LoadingUtil.hide()
+      const text: string = formatGetResponse(data)
       this.rawReply = text
       this.applyQueryResult(text)
       ToastUtil.success('查询成功')

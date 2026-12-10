@@ -4,6 +4,7 @@ import { ToastUtil } from '../utils/ToastUtil';
 import {
   CreekLogger,
   CreekManager,
+  formatGetResponse,
   OperateType,
   ProtocolGoalSetting,
   ProtocolPerferences,
@@ -197,16 +198,16 @@ export default struct UserInfoDataPage {
         this.toast('获取用户信息超时')
       }
     }, 5000)
-    CreekManager.instance.getUserInfo((text: string): void => {
+    CreekManager.instance.getUserInfo((data: Object): void => {
       if (finished) {
         return
       }
       finished = true
       clearTimeout(timer)
       LoadingUtil.hide()
-      this.reply = text
+      this.reply = formatGetResponse(data)
       try {
-        this.applyModel(ProtocolUserInfoOperate.fromJson(text))
+        this.applyModel(data as ProtocolUserInfoOperate)
       } catch (error) {
         CreekLogger.error('UserInfoDataPage', `apply reply failed: %{public}s`, `${error}`)
         this.toast('用户信息回显失败')
