@@ -37,6 +37,7 @@ import SportAdjustPage from '../components/SportAdjustPage';
 import AiFeatureConfigPage from '../components/AiFeatureConfigPage';
 import HealthMonitorOperatePage from '../components/HealthMonitorOperatePage';
 import DialListPage from '../components/DialListPage';
+import DialCustomerPage, { DialCustomerParam } from '../components/DialCustomerPage';
 import deviceInfo from '@ohos.deviceInfo';
 import GestureControlPage from '../components/GestureControlPage';
 import HomeContent from '../components/HomeContent';
@@ -272,8 +273,16 @@ struct Index {
         AiFeatureConfigPage()
       } else if (name === 'HealthMonitorOperatePage') {
         HealthMonitorOperatePage()
+      } else if (name === 'DialCustomerPage') {
+        DialCustomerPage({
+          title: (param as DialCustomerParam).title,
+          image: (param as DialCustomerParam).image,
+          zip: (param as DialCustomerParam).zip,
+          shape: (param as DialCustomerParam).shape,
+          deviceInfo: (param as DialCustomerParam).deviceInfo
+        })
       } else if (name === 'DialListPage') {
-        DialListPage()
+        DialListPage({ pathStack: $pathStack })
       } else {
         Text(name)
           .fontSize(20)

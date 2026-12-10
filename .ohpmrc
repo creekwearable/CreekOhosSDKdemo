@@ -1,2 +1,2 @@
-registry=https://ohpm.openharmony.cn/ohpm/,https://creekwearable.github.io/static/ohpm
+registry=https://ohpm.openharmony.cn/ohpm/,https://creekwearable.github.io/ohosStatic/ohpm
 fetch_timeout=300000

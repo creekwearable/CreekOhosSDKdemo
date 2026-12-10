@@ -1,6 +1,7 @@
 import { ColorUtils } from '../utils/ColorUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import { CreekLogger, CreekManager, ProtocolDeviceInfo } from 'mylibrary'
+import { DialCustomerParam } from './DialCustomerPage'
 
 const SHAPE_SQUARE: number = 0
 const SHAPE_ROUND: number = 1
@@ -22,7 +23,9 @@ class DialItem {
 
 @Component
 export default struct DialListPage {
+  @Link pathStack: NavPathStack
   @State selectedDial: string = 'fun_061211_05_2'
+  @State deviceInfo: ProtocolDeviceInfo | null = null
   @State deviceInfoLoaded: boolean = false
   @State isRingDevice: boolean = false
   @State dialShape: number = -1
@@ -63,6 +66,7 @@ export default struct DialListPage {
   private parseDeviceInfo(data: Object): void {
     try {
       const info: ProtocolDeviceInfo = data as ProtocolDeviceInfo
+      this.deviceInfo = info
       if (info.devType === DEV_TYPE_RING) {
         this.isRingDevice = true
         return
@@ -95,6 +99,24 @@ export default struct DialListPage {
     }
     this.selectedDial = item.name
     ToastUtil.show(`已选择：${item.name}`)
+  }
+
+  private openDialCustomer(item: DialItem): void {
+    if (!this.isReady()) {
+      return
+    }
+    if (this.deviceInfo === null) {
+      ToastUtil.show('设备信息未就绪，请稍后再试')
+      return
+    }
+    const dialParam: DialCustomerParam = {
+      title: item.name,
+      image: item.image,
+      zip: item.zip,
+      shape: this.dialShape,
+      deviceInfo: this.deviceInfo
+    }
+    this.pathStack.pushPath({ name: 'DialCustomerPage', param: dialParam })
   }
 
   @Builder
@@ -137,7 +159,10 @@ export default struct DialListPage {
         .margin({ top: 6 })
     }
     .padding({ left: 4, right: 4, bottom: 4 })
-    .onClick(() => this.selectDial(item))
+    .onClick(() => {
+      this.selectDial(item)
+      this.openDialCustomer(item)
+    })
   }
 
   @Builder
