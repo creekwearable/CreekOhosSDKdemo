@@ -24,7 +24,6 @@ class DialItem {
 @Component
 export default struct DialListPage {
   @Link pathStack: NavPathStack
-  @State selectedDial: string = 'fun_061211_05_2'
   @State deviceInfo: ProtocolDeviceInfo | null = null
   @State deviceInfoLoaded: boolean = false
   @State isRingDevice: boolean = false
@@ -73,9 +72,6 @@ export default struct DialListPage {
       }
       if (info.shape === SHAPE_ROUND || info.shape === SHAPE_SQUARE) {
         this.dialShape = info.shape
-        if (info.shape === SHAPE_SQUARE) {
-          this.selectedDial = this.squareDials[0].name
-        }
         return
       }
       this.loadFailed = true
@@ -91,14 +87,6 @@ export default struct DialListPage {
       return false
     }
     return true
-  }
-
-  private selectDial(item: DialItem): void {
-    if (!this.isReady()) {
-      return
-    }
-    this.selectedDial = item.name
-    ToastUtil.show(`已选择：${item.name}`)
   }
 
   private openDialCustomer(item: DialItem): void {
@@ -128,22 +116,9 @@ export default struct DialListPage {
           .height(item.square ? 92 : 104)
           .objectFit(ImageFit.Cover)
           .borderRadius(item.square ? 12 : 52)
-          .borderWidth(this.selectedDial === item.name ? 3 : 1)
-          .borderColor(this.selectedDial === item.name ? ColorUtils.PRIMARY_BLUE : ColorUtils.SURFACE_MUTED)
+          .borderWidth(1)
+          .borderColor(ColorUtils.SURFACE_MUTED)
           .backgroundColor(ColorUtils.SURFACE_LIGHT)
-
-        if (this.selectedDial === item.name) {
-          Text('✓')
-            .fontSize(18)
-            .fontColor(ColorUtils.WHITE)
-            .backgroundColor(ColorUtils.PRIMARY_BLUE)
-            .borderRadius(14)
-            .width(28)
-            .height(28)
-            .textAlign(TextAlign.Center)
-            .align(Alignment.TopEnd)
-            .margin({ top: 4, right: 4 })
-        }
       }
       .width(item.square ? 96 : 108)
       .height(item.square ? 96 : 108)
@@ -151,7 +126,7 @@ export default struct DialListPage {
 
       Text(item.name)
         .fontSize(11)
-        .fontColor(this.selectedDial === item.name ? ColorUtils.PRIMARY_BLUE : ColorUtils.TEXT_SECONDARY)
+        .fontColor(ColorUtils.TEXT_SECONDARY)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width(item.square ? 96 : 108)
@@ -159,10 +134,7 @@ export default struct DialListPage {
         .margin({ top: 6 })
     }
     .padding({ left: 4, right: 4, bottom: 4 })
-    .onClick(() => {
-      this.selectDial(item)
-      this.openDialCustomer(item)
-    })
+    .onClick(() => this.openDialCustomer(item))
   }
 
   @Builder
@@ -234,25 +206,6 @@ export default struct DialListPage {
         if (this.dialShape === SHAPE_SQUARE) {
           this.DialSection('方形表盘', this.squareDials)
         }
-
-        Column() {
-          Text('当前选择')
-            .fontSize(12)
-            .fontColor(ColorUtils.TEXT_TERTIARY)
-          Text(this.selectedDial)
-            .fontSize(16)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(ColorUtils.TEXT_PRIMARY)
-            .margin({ top: 4 })
-          Text('点击表盘缩略图可选择模板，使用前请连接设备。')
-            .fontSize(12)
-            .fontColor(ColorUtils.TEXT_TERTIARY)
-            .margin({ top: 8 })
-        }
-        .width('100%')
-        .padding(16)
-        .backgroundColor(ColorUtils.PAGE_BACKGROUND_ALT)
-        .borderRadius(14)
       }
     }
     .width('100%')
