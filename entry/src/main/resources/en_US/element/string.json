@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "label"
+    },
+    {
+      "name": "phone_permission_reason",
+      "value": "Used to sync incoming call status to the watch"
+    },
+    {
+      "name": "contacts_permission_reason",
+      "value": "Used to sync contacts to the watch"
+    },
+    {
+      "name": "sms_permission_reason",
+      "value": "Used to sync SMS capability status to the watch"
+    }
+  ]
+}

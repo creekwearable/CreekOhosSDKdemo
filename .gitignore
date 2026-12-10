@@ -1,0 +1,22 @@
+# IDE / local caches
+.idea/
+.hvigor/
+.clangd/
+.cxx/
+
+# ohpm dependencies
+oh_modules/
+**/oh_modules/
+
+# Build outputs
+build/
+**/build/
+*.hap
+*.hsp
+
+# OS / logs
+.DS_Store
+*.log
+
+# Local environment
+local.properties

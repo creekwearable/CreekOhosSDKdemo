@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "label"
+    },
+    {
+      "name": "ble_permission_reason",
+      "value": "用于搜索、连接和控制蓝牙手表设备"
+    },
+    {
+      "name": "location_permission_reason",
+      "value": "蓝牙扫描需要位置权限才能发现附近设备"
+    },
+    {
+      "name": "phone_permission_reason",
+      "value": "用于同步手机来电状态到手表"
+    },
+    {
+      "name": "contacts_permission_reason",
+      "value": "用于同步通讯录到手表"
+    },
+    {
+      "name": "sms_permission_reason",
+      "value": "用于同步短信功能状态到手表"
+    }
+  ]
+}

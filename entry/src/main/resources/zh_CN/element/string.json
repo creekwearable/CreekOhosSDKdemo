@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "模块描述"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "label"
+    },
+    {
+      "name": "phone_permission_reason",
+      "value": "用于同步手机来电状态到手表"
+    },
+    {
+      "name": "contacts_permission_reason",
+      "value": "用于同步通讯录到手表"
+    },
+    {
+      "name": "sms_permission_reason",
+      "value": "用于同步短信功能状态到手表"
+    }
+  ]
+}
