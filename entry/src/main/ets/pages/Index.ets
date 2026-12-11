@@ -38,6 +38,7 @@ import SportAdjustPage from '../components/SportAdjustPage';
 import AiFeatureConfigPage from '../components/AiFeatureConfigPage';
 import HealthMonitorOperatePage from '../components/HealthMonitorOperatePage';
 import DialListPage from '../components/DialListPage';
+import DialSettingPage from '../components/DialSettingPage';
 import DialCustomerPage, { DialCustomerParam } from '../components/DialCustomerPage';
 import deviceInfo from '@ohos.deviceInfo';
 import GestureControlPage from '../components/GestureControlPage';
@@ -197,6 +198,17 @@ struct Index {
           }
         })
     }
+    if (name === 'DialListPage') {
+      SymbolGlyph($r('sys.symbol.gearshape'))
+        .fontSize(22)
+        .fontColor([ColorUtils.PRIMARY_BLUE])
+        .height('100%')
+        .align(Alignment.Center)
+        .margin({ right: 16 })
+        .onClick(() => {
+          this.pathStack.pushPath({ name: 'DialSettingPage' })
+        })
+    }
   }
 
   /** 导航目标组件 */
@@ -292,6 +304,8 @@ struct Index {
           dialHeight: (param as PhotoCropParam).dialHeight,
           dialAngle: (param as PhotoCropParam).dialAngle
         })
+      } else if (name === 'DialSettingPage') {
+        DialSettingPage()
       } else if (name === 'DialListPage') {
         DialListPage({ pathStack: $pathStack })
       } else {

@@ -89,8 +89,7 @@ export default struct HomeContent {
     { title: '解绑', type: 'unbind' },
     { title: '同步健康数据', type: 'SyncPage' },
     { title: '获取表盘', type: 'watchDial' },
-    { title: '设置表盘', type: 'setWatchDial' },
-    { title: '删除表盘', type: 'delWatchDial' },
+    { title: '表盘设置', type: 'DialSettingPage' },
     { title: '获取功能表', type: 'table' },
     { title: '获取语言', type: 'language' },
     { title: '设置语言', type: 'setLanguage' },
@@ -222,12 +221,6 @@ export default struct HomeContent {
           CreekLogger.error('CreekHost', `unbind failed: ${code}, %{public}s`, message)
           ToastUtil.show('解绑失败')
         })
-        break
-      case 'setWatchDial':
-        CreekManager.instance.setWatchDial();
-        break
-      case 'delWatchDial':
-        CreekManager.instance.delWatchDial();
         break
       case 'setLanguage': {
         const operate = new ProtocolLanguageOperate()
