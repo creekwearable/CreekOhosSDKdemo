@@ -60,6 +60,9 @@ function navTitle(name: string, param: Object): string {
   if (name === 'DeviceManagementPage') {
     return '设备管理'
   }
+  if (name === 'DialSettingPage') {
+    return '表盘设置'
+  }
   const pageParam = param as PageNavParam
   if (pageParam !== undefined && pageParam !== null && typeof pageParam.title === 'string' &&
     pageParam.title.length > 0) {

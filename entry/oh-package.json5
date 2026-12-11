@@ -1,11 +1,11 @@
 {
   "name": "entry",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "description": "Public Creek SDK demo entry module",
   "main": "",
   "author": "",
   "license": "",
   "dependencies": {
-    "mylibrary": "1.0.9"
+    "mylibrary": "1.1.0"
   }
 }
