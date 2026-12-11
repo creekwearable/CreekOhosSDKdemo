@@ -2,6 +2,8 @@ import UIAbility from '@ohos.app.ability.UIAbility';
 import Want from '@ohos.app.ability.Want';
 import AbilityConstant from '@ohos.app.ability.AbilityConstant';
 import window from '@ohos.window';
+import bundleManager from '@ohos.bundle.bundleManager';
+import buffer from '@ohos.buffer';
 import {
   CreekLogger,
   CreekManager,
@@ -28,8 +30,25 @@ export default class EntryAbility extends UIAbility {
     }
   }
 
+  /** 打印 Demo 与 mylibrary 版本 */
+  private logVersions(): void {
+    try {
+      const info = bundleManager.getBundleInfoForSelfSync(
+        bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)
+      const rawBytes: Uint8Array = this.context.resourceManager.getRawFileContentSync('build_version.json')
+      const rawText: string = buffer.from(rawBytes).toString('utf8')
+      const config = JSON.parse(rawText) as Record<string, Object>
+      const libraryVersion: string = config['mylibrary'] as string
+      CreekLogger.info('CreekHost',
+        `demoVersion=${info.versionName}, versionCode=${info.versionCode}, libraryVersion=${libraryVersion}`)
+    } catch (error) {
+      CreekLogger.warn('CreekHost', `read version failed: ${error}`)
+    }
+  }
+
   /** Ability 创建 */
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.logVersions()
     CreekLogger.info('CreekHost', 'EntryAbility onCreate')
     CreekManager.instance.onSdkEvent(this.sdkListener)
     CreekManager.instance.creekRegister(this, (): void => {

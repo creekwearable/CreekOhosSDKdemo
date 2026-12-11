@@ -3,32 +3,22 @@ import buffer from '@ohos.buffer'
 import image from '@ohos.multimedia.image'
 import { ColorUtils } from '../utils/ColorUtils'
 import { ToastUtil } from '../utils/ToastUtil'
-import { CreekLogger, CreekManager, ProtocolDeviceInfo } from 'mylibrary'
+import {
+  CreekCustomDialParseModel,
+  CreekDialModel,
+  CreekGlobal,
+  CreekLogger,
+  CreekManager,
+  DialFunctionModel,
+  DialTypeModel,
+  ProtocolDeviceInfo,
+  dialPlatformFromValue,
+  parseCreekCustomDialParseModel
+} from 'mylibrary'
 
 const SHAPE_SQUARE: number = 0
 const SHAPE_ROUND: number = 1
 const FUNCTION_PLACEHOLDER_COLOR: number = 0xff9e9e9e
-
-interface DialTypeModel {
-  type: string
-  picture?: string
-  image?: string
-}
-
-interface DialFunctionModel {
-  typeModels: DialTypeModel[]
-  selectedIndex: number
-  positionImage?: string
-}
-
-interface DialParseModel {
-  backgroundImagePaths: string[]
-  backgroundSelectIndex: number
-  appColors: string[]
-  colorSelectIndex: number
-  functions: DialFunctionModel[]
-  previewImageBytes?: string
-}
 
 export interface DialCustomerParam {
   title: string
@@ -45,13 +35,16 @@ export default struct DialCustomerPage {
   @Prop zip: string = ''
   @Prop shape: number = SHAPE_ROUND
   @Prop deviceInfo: ProtocolDeviceInfo | null = null
-  @State dialModel: DialParseModel | null = null
+  @State dialModel: CreekCustomDialParseModel | null = null
   @State selectedFunctionIndex: number = 0
   @State showFunctionSheet: boolean = false
   @State statusText: string = '准备解析表盘...'
   @State installing: boolean = false
 
   aboutToAppear(): void {
+    if (this.deviceInfo === null) {
+      this.deviceInfo = CreekGlobal.deviceModel
+    }
     this.parseDial()
   }
 
@@ -82,23 +75,35 @@ export default struct DialCustomerPage {
   }
 
   private previewPixelMap(): image.PixelMap | null {
-    const model: DialParseModel | null = this.dialModel
+    const model: CreekCustomDialParseModel | null = this.dialModel
     if (model === null) {
       return null
     }
-    return this.base64PixelMap((model as DialParseModel).previewImageBytes)
+    return this.base64PixelMap((model as CreekCustomDialParseModel).previewImageBytes)
   }
 
   private refreshModel(): void {
-    const model: DialParseModel | null = this.dialModel
+    const model: CreekCustomDialParseModel | null = this.dialModel
     if (model !== null) {
       this.dialModel = {
         backgroundImagePaths: model.backgroundImagePaths,
         backgroundSelectIndex: model.backgroundSelectIndex,
+        emjSelectIndex: model.emjSelectIndex,
+        snSelectIndex: model.snSelectIndex,
         appColors: model.appColors,
         colorSelectIndex: model.colorSelectIndex,
+        previewImageBytes: model.previewImageBytes,
+        previewVideoPath: model.previewVideoPath,
         functions: model.functions,
-        previewImageBytes: model.previewImageBytes
+        fileList: model.fileList,
+        snPicPaths: model.snPicPaths,
+        videoPaths: model.videoPaths,
+        skinColors: model.skinColors,
+        skinColorIndex: model.skinColorIndex,
+        hairPngList: model.hairPngList,
+        hairPngIndex: model.hairPngIndex,
+        emjKindsList: model.emjKindsList,
+        emjKindsIndex: model.emjKindsIndex
       }
     }
   }
@@ -112,14 +117,16 @@ export default struct DialCustomerPage {
       const context = getContext(this) as common.UIAbilityContext
       const zipBytes: Uint8Array = context.resourceManager.getRawFileContentSync(this.zip)
       const sizeInfo = this.deviceInfo.sizeInfo
-      const width: number = sizeInfo?.width ?? 454
-      const height: number = sizeInfo?.height ?? 454
-      const radius: number = sizeInfo?.angle ?? 180
-      const platform: number = this.deviceInfo.platform
+      const dialModel: CreekDialModel = {
+        width: sizeInfo?.width ?? 454,
+        height: sizeInfo?.height ?? 454,
+        radius: sizeInfo?.angle ?? 180,
+        platform: dialPlatformFromValue(this.deviceInfo.platform)
+      }
       const cacheDir: string = `${context.filesDir}/creek_dial/${this.title}`
 
       this.statusText = '正在解析表盘...'
-      CreekManager.instance.parseDialZip(zipBytes, width, height, radius, platform, cacheDir,
+      CreekManager.instance.parseDialZip(zipBytes, dialModel, cacheDir,
         (data: Object): void => {
           this.applyModel(data)
           this.statusText = '解析成功'
@@ -138,10 +145,7 @@ export default struct DialCustomerPage {
   private applyModel(data: Object): void {
     try {
       const json: string = data as string
-      const model: DialParseModel = JSON.parse(json) as DialParseModel
-      model.backgroundImagePaths = model.backgroundImagePaths ?? []
-      model.appColors = model.appColors ?? []
-      model.functions = model.functions ?? []
+      const model: CreekCustomDialParseModel = parseCreekCustomDialParseModel(json)
       this.dialModel = model
       if (this.selectedFunctionIndex >= model.functions.length) {
         this.selectedFunctionIndex = 0
@@ -153,7 +157,7 @@ export default struct DialCustomerPage {
   }
 
   private selectBackground(index: number): void {
-    const model: DialParseModel | null = this.dialModel
+    const model: CreekCustomDialParseModel | null = this.dialModel
     if (model !== null) {
       model.backgroundSelectIndex = index
       this.refreshModel()
@@ -168,7 +172,7 @@ export default struct DialCustomerPage {
   }
 
   private selectColor(index: number): void {
-    const model: DialParseModel | null = this.dialModel
+    const model: CreekCustomDialParseModel | null = this.dialModel
     if (model !== null) {
       model.colorSelectIndex = index
       this.refreshModel()
@@ -184,7 +188,7 @@ export default struct DialCustomerPage {
 
   private selectedFunctionIndexes(): number[] {
     const result: number[] = []
-    const model: DialParseModel | null = this.dialModel
+    const model: CreekCustomDialParseModel | null = this.dialModel
     if (model !== null) {
       for (const item of model.functions) {
         result.push(item.selectedIndex)
@@ -194,7 +198,7 @@ export default struct DialCustomerPage {
   }
 
   private selectFunctionType(index: number): void {
-    const model: DialParseModel | null = this.dialModel
+    const model: CreekCustomDialParseModel | null = this.dialModel
     if (model === null || model.functions.length === 0) {
       return
     }
@@ -283,7 +287,7 @@ export default struct DialCustomerPage {
 
       Scroll() {
         Row({ space: 10 }) {
-          ForEach((this.dialModel as DialParseModel).backgroundImagePaths,
+          ForEach((this.dialModel as CreekCustomDialParseModel).backgroundImagePaths,
             (path: string, index: number): void => {
               Column() {
                 Image(this.filePath(path))
@@ -291,8 +295,8 @@ export default struct DialCustomerPage {
                   .height(72)
                   .objectFit(ImageFit.Cover)
                   .borderRadius(36)
-                  .borderWidth((this.dialModel as DialParseModel).backgroundSelectIndex === index ? 3 : 1)
-                  .borderColor((this.dialModel as DialParseModel).backgroundSelectIndex === index
+                  .borderWidth((this.dialModel as CreekCustomDialParseModel).backgroundSelectIndex === index ? 3 : 1)
+                  .borderColor((this.dialModel as CreekCustomDialParseModel).backgroundSelectIndex === index
                     ? ColorUtils.PRIMARY_BLUE : ColorUtils.SURFACE_MUTED)
                 Text(`${index + 1}`)
                   .fontSize(11)
@@ -325,7 +329,7 @@ export default struct DialCustomerPage {
 
       Scroll() {
         Row({ space: 10 }) {
-          ForEach((this.dialModel as DialParseModel).appColors,
+          ForEach((this.dialModel as CreekCustomDialParseModel).appColors,
             (color: string, index: number): void => {
               Column() {
                 Column()
@@ -333,8 +337,8 @@ export default struct DialCustomerPage {
                   .height(48)
                   .borderRadius(24)
                   .backgroundColor(this.colorValue(color))
-                  .borderWidth((this.dialModel as DialParseModel).colorSelectIndex === index ? 3 : 1)
-                  .borderColor((this.dialModel as DialParseModel).colorSelectIndex === index
+                  .borderWidth((this.dialModel as CreekCustomDialParseModel).colorSelectIndex === index ? 3 : 1)
+                  .borderColor((this.dialModel as CreekCustomDialParseModel).colorSelectIndex === index
                     ? ColorUtils.PRIMARY_BLUE : ColorUtils.SURFACE_MUTED)
                 Text(`${index + 1}`)
                   .fontSize(11)
@@ -440,7 +444,7 @@ export default struct DialCustomerPage {
   @Builder
   FunctionSheet() {
     Column() {
-      if (this.dialModel === null || (this.dialModel as DialParseModel).functions.length === 0) {
+      if (this.dialModel === null || (this.dialModel as CreekCustomDialParseModel).functions.length === 0) {
         Text('暂无可配置功能')
           .fontSize(14)
           .fontColor(ColorUtils.TEXT_TERTIARY)
@@ -456,7 +460,7 @@ export default struct DialCustomerPage {
 
         Scroll() {
           Row({ space: 12 }) {
-            ForEach((this.dialModel as DialParseModel).functions,
+            ForEach((this.dialModel as CreekCustomDialParseModel).functions,
               (item: DialFunctionModel, index: number): void => {
                 Column() {
                   Stack() {
@@ -492,7 +496,7 @@ export default struct DialCustomerPage {
           .width('100%')
 
         List() {
-          ForEach((this.dialModel as DialParseModel).functions[this.selectedFunctionIndex].typeModels,
+          ForEach((this.dialModel as CreekCustomDialParseModel).functions[this.selectedFunctionIndex].typeModels,
             (item: DialTypeModel, index: number): void => {
               ListItem() {
                 Row({ space: 10 }) {
@@ -501,7 +505,7 @@ export default struct DialCustomerPage {
                     .fontSize(14)
                     .fontColor(ColorUtils.TEXT_PRIMARY)
                     .layoutWeight(1)
-                  if ((this.dialModel as DialParseModel).functions[this.selectedFunctionIndex].selectedIndex === index) {
+                  if ((this.dialModel as CreekCustomDialParseModel).functions[this.selectedFunctionIndex].selectedIndex === index) {
                     Text('✓')
                       .fontSize(18)
                       .fontColor(ColorUtils.PRIMARY_BLUE)
@@ -512,7 +516,7 @@ export default struct DialCustomerPage {
                 .onClick(() => this.selectFunctionType(index))
               }
             }, (item: DialTypeModel, index: number): string =>
-              `${this.selectedFunctionIndex}-${index}-${item.type}-${(this.dialModel as DialParseModel).functions[this.selectedFunctionIndex].selectedIndex}`)
+              `${this.selectedFunctionIndex}-${index}-${item.type}-${(this.dialModel as CreekCustomDialParseModel).functions[this.selectedFunctionIndex].selectedIndex}`)
         }
         .layoutWeight(1)
         .width('100%')
@@ -544,13 +548,13 @@ export default struct DialCustomerPage {
       if (this.dialModel !== null) {
         Scroll() {
           Column() {
-            if ((this.dialModel as DialParseModel).backgroundImagePaths.length > 0) {
+            if ((this.dialModel as CreekCustomDialParseModel).backgroundImagePaths.length > 0) {
               this.BackgroundSection()
             }
-            if ((this.dialModel as DialParseModel).appColors.length > 0) {
+            if ((this.dialModel as CreekCustomDialParseModel).appColors.length > 0) {
               this.ColorSection()
             }
-            if ((this.dialModel as DialParseModel).functions.length > 0) {
+            if ((this.dialModel as CreekCustomDialParseModel).functions.length > 0) {
               this.FunctionEntry()
             }
           }

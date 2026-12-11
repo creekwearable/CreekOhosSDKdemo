@@ -26,6 +26,7 @@ import RingReminderPage from '../components/RingReminderPage';
 import AiChatPage from '../components/AiChatPage';
 import AiDialPage from '../components/AiDialPage';
 import PhotoDialPage from '../components/PhotoDialPage';
+import PhotoCropPage, { PhotoCropParam } from '../components/PhotoCropPage';
 import VideoDialPage from '../components/VideoDialPage';
 import OtaUpdateServicePage from '../components/OtaUpdateServicePage';
 import HrBroadcastSwitchPage from '../components/HrBroadcastSwitchPage';
@@ -252,7 +253,7 @@ struct Index {
       } else if (name === 'AiDialPage') {
         AiDialPage()
       } else if (name === 'PhotoDialPage') {
-        PhotoDialPage()
+        PhotoDialPage({ pathStack: $pathStack })
       } else if (name === 'VideoDialPage') {
         VideoDialPage()
       } else if (name === 'OtaUpdateServicePage') {
@@ -280,6 +281,16 @@ struct Index {
           zip: (param as DialCustomerParam).zip,
           shape: (param as DialCustomerParam).shape,
           deviceInfo: (param as DialCustomerParam).deviceInfo
+        })
+      } else if (name === 'PhotoCropPage') {
+        PhotoCropPage({
+          pathStack: $pathStack,
+          photoUri: (param as PhotoCropParam).photoUri,
+          cacheDir: (param as PhotoCropParam).cacheDir,
+          shape: (param as PhotoCropParam).shape,
+          dialWidth: (param as PhotoCropParam).dialWidth,
+          dialHeight: (param as PhotoCropParam).dialHeight,
+          dialAngle: (param as PhotoCropParam).dialAngle
         })
       } else if (name === 'DialListPage') {
         DialListPage({ pathStack: $pathStack })

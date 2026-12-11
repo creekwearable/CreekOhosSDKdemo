@@ -1,6 +1,6 @@
 import { ColorUtils } from '../utils/ColorUtils'
 import { ToastUtil } from '../utils/ToastUtil'
-import { CreekLogger, CreekManager, ProtocolDeviceInfo } from 'mylibrary'
+import { CreekGlobal, CreekLogger, CreekManager, ProtocolDeviceInfo } from 'mylibrary'
 import { DialCustomerParam } from './DialCustomerPage'
 
 const SHAPE_SQUARE: number = 0
@@ -50,6 +50,13 @@ export default struct DialListPage {
     this.isRingDevice = false
     this.dialShape = -1
     this.loadFailed = false
+
+    const cached: ProtocolDeviceInfo | null = CreekGlobal.deviceModel
+    if (cached !== null) {
+      this.parseDeviceInfo(cached)
+      this.deviceInfoLoaded = true
+      return
+    }
 
     CreekManager.instance.getDeviceInfo((data: Object): void => {
       this.parseDeviceInfo(data)
