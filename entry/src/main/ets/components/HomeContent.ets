@@ -414,7 +414,7 @@ export default struct HomeContent {
           }
         }, (code: number, message: string): void => {
           CreekLogger.error('CreekHost', `setFocus failed: ${code}, %{public}s`, message)
-          ToastUtil.show('设置专注模式失败')
+          ToastUtil.show(`设置专注模式失败(${code}): ${message}`)
         })
         break
       }

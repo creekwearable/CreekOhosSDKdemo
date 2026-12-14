@@ -34,6 +34,7 @@ import HealthRealtimePage from '../components/HealthRealtimePage';
 import CalendarPage from '../components/CalendarPage';
 import RingtonePage from '../components/RingtonePage';
 import CustomFocusModePage from '../components/CustomFocusModePage';
+import CustomFocusModeEditPage from '../components/CustomFocusModeEditPage';
 import SportAdjustPage from '../components/SportAdjustPage';
 import AiFeatureConfigPage from '../components/AiFeatureConfigPage';
 import HealthMonitorOperatePage from '../components/HealthMonitorOperatePage';
@@ -62,6 +63,12 @@ function navTitle(name: string, param: Object): string {
   }
   if (name === 'DialSettingPage') {
     return '表盘设置'
+  }
+  if (name === 'CustomFocusModePage') {
+    return '自定义专注模式'
+  }
+  if (name === 'CustomFocusModeEditPage'){
+    return '新增自定义专注模式'
   }
   const pageParam = param as PageNavParam
   if (pageParam !== undefined && pageParam !== null && typeof pageParam.title === 'string' &&
@@ -282,7 +289,9 @@ struct Index {
       } else if (name === 'RingtonePage') {
         RingtonePage()
       } else if (name === 'CustomFocusModePage') {
-        CustomFocusModePage()
+        CustomFocusModePage({ pathStack: $pathStack })
+      } else if (name === 'CustomFocusModeEditPage') {
+        CustomFocusModeEditPage({ pathStack: $pathStack })
       } else if (name === 'SportAdjustPage') {
         SportAdjustPage()
       } else if (name === 'AiFeatureConfigPage') {
