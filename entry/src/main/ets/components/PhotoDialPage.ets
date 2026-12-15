@@ -13,8 +13,7 @@ import {
   CreekManager,
   CreekPhotoDialParseModel,
   ProtocolDeviceInfo,
-  dialPlatformFromValue,
-  parseCreekPhotoDialParseModel
+  dialPlatformFromValue
 } from 'mylibrary'
 
 const SHAPE_SQUARE: number = 0
@@ -147,8 +146,8 @@ export default struct PhotoDialPage {
 
       this.statusText = `正在解析 ${name} 模板...`
       CreekManager.instance.parsePhotoDialZip(zipBytes, dialModel, this.cacheDir,
-        (data: Object): void => {
-          this.applyModel(data)
+        (model: CreekPhotoDialParseModel): void => {
+          this.applyModel(model)
           this.statusText = '照片表盘解析成功'
         }, (code: number, message: string): void => {
           this.statusText = `解析失败(${code}): ${message}`
@@ -161,16 +160,9 @@ export default struct PhotoDialPage {
     }
   }
 
-  /** 解析桥接返回的照片表盘模型 */
-  private applyModel(data: Object): void {
-    try {
-      const json: string = data as string
-      const model: CreekPhotoDialParseModel = parseCreekPhotoDialParseModel(json)
-      this.model = model
-    } catch (error) {
-      this.statusText = `解析表盘模型失败: ${error}`
-      CreekLogger.error('PhotoDialPage', `parse model failed: %{public}s`, `${error}`)
-    }
+  /** 使用 SDK 返回的照片表盘模型 */
+  private applyModel(model: CreekPhotoDialParseModel): void {
+    this.model = model
   }
 
   /** 复制模型数组以触发 ArkUI 状态刷新 */
@@ -197,9 +189,10 @@ export default struct PhotoDialPage {
     }
     model.photoSelectIndex = index
     this.refreshModel()
-    CreekManager.instance.setPhotoBackground(model.photoImagePaths, index, (data: Object): void => {
-      this.applyModel(data)
-    }, (code: number, message: string): void => {
+    CreekManager.instance.setPhotoBackground(model.photoImagePaths, index,
+      (result: CreekPhotoDialParseModel): void => {
+        this.applyModel(result)
+      }, (code: number, message: string): void => {
       CreekLogger.error('PhotoDialPage', `set background failed: ${code}, %{public}s`, message)
       ToastUtil.show('切换照片失败')
     })
@@ -214,10 +207,11 @@ export default struct PhotoDialPage {
     }
     model.colorSelectIndexList[model.photoSelectIndex] = index
     this.refreshModel()
-    CreekManager.instance.setPhotoColor(model.photoSelectIndex, index, (data: Object): void => {
-      this.applyModel(data)
-    }, (code: number, message: string): void => {
-      CreekLogger.error('PhotoDialPage', `set color failed: ${code}, %{public}s`, message)
+    CreekManager.instance.setPhotoColor(model.photoSelectIndex, index,
+      (result: CreekPhotoDialParseModel): void => {
+        this.applyModel(result)
+      }, (code: number, message: string): void => {
+        CreekLogger.error('PhotoDialPage', `set color failed: ${code}, %{public}s`, message)
       ToastUtil.show('切换颜色失败')
     })
   }
@@ -231,10 +225,11 @@ export default struct PhotoDialPage {
     }
     model.clockPositionSelectIndexList[model.photoSelectIndex] = index
     this.refreshModel()
-    CreekManager.instance.setPhotoClockPosition(model.photoSelectIndex, index, (data: Object): void => {
-      this.applyModel(data)
-    }, (code: number, message: string): void => {
-      CreekLogger.error('PhotoDialPage', `set clock position failed: ${code}, %{public}s`, message)
+    CreekManager.instance.setPhotoClockPosition(model.photoSelectIndex, index,
+      (result: CreekPhotoDialParseModel): void => {
+        this.applyModel(result)
+      }, (code: number, message: string): void => {
+        CreekLogger.error('PhotoDialPage', `set clock position failed: ${code}, %{public}s`, message)
       ToastUtil.show('切换时钟位置失败')
     })
   }
@@ -294,8 +289,8 @@ export default struct PhotoDialPage {
     model.photoSelectIndex = newIndex
     this.refreshModel()
     CreekManager.instance.setPhotoBackground(model.photoImagePaths, newIndex,
-      (data: Object): void => {
-        this.applyModel(data)
+      (result: CreekPhotoDialParseModel): void => {
+        this.applyModel(result)
         ToastUtil.show('照片已添加')
       }, (code: number, message: string): void => {
         CreekLogger.error('PhotoDialPage', `add photo failed: ${code}, %{public}s`, message)
@@ -317,8 +312,8 @@ export default struct PhotoDialPage {
     model.photoSelectIndex = Math.max(0, model.photoImagePaths.length - 1)
     this.refreshModel()
     CreekManager.instance.setPhotoBackground(model.photoImagePaths, model.photoSelectIndex,
-      (data: Object): void => {
-        this.applyModel(data)
+      (result: CreekPhotoDialParseModel): void => {
+        this.applyModel(result)
         ToastUtil.show('照片已删除')
       }, (code: number, message: string): void => {
         CreekLogger.error('PhotoDialPage', `delete photo failed: ${code}, %{public}s`, message)

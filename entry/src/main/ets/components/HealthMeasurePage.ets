@@ -256,7 +256,7 @@ export default struct HealthMeasurePage {
       (data: ProtocolRingClickMeasureOperate): void => {
         this.applyResult(data)
       },
-      (): void => {
+      (_ok: boolean): void => {
         this.measuring = false
         this.stopRequested = false
         this.statusText = '测量完成 ✅'

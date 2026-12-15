@@ -29,7 +29,6 @@ import PhotoDialPage from '../components/PhotoDialPage';
 import PhotoCropPage, { PhotoCropParam } from '../components/PhotoCropPage';
 import VideoDialPage from '../components/VideoDialPage';
 import OtaUpdateServicePage from '../components/OtaUpdateServicePage';
-import HrBroadcastSwitchPage from '../components/HrBroadcastSwitchPage';
 import HealthRealtimePage from '../components/HealthRealtimePage';
 import CalendarPage from '../components/CalendarPage';
 import RingtonePage from '../components/RingtonePage';
@@ -280,8 +279,6 @@ struct Index {
         VideoDialPage()
       } else if (name === 'OtaUpdateServicePage') {
         OtaUpdateServicePage()
-      } else if (name === 'HrBroadcastSwitchPage') {
-        HrBroadcastSwitchPage()
       } else if (name === 'HealthRealtimePage') {
         HealthRealtimePage()
       } else if (name === 'CalendarPage') {

@@ -14,8 +14,7 @@ import {
   CreekManager,
   CreekVideoDialParseModel,
   ProtocolDeviceInfo,
-  dialPlatformFromValue,
-  parseCreekVideoDialParseModel
+  dialPlatformFromValue
 } from 'mylibrary'
 
 const SHAPE_SQUARE: number = 0
@@ -162,8 +161,8 @@ export default struct VideoDialPage {
 
       this.statusText = `正在解析 ${name} 模板...`
       CreekManager.instance.parseVideoDial(this.cacheDir, dialModel,
-        (data: Object): void => {
-          this.applyModel(data)
+        (model: CreekVideoDialParseModel): void => {
+          this.applyModel(model)
           this.statusText = '视频表盘已就绪，点击表盘选择视频'
         }, (code: number, message: string): void => {
           this.statusText = `模板解析失败(${code}): ${message}`
@@ -252,17 +251,11 @@ export default struct VideoDialPage {
     fileIo.rmdirSync(path)
   }
 
-  /** 解析桥接返回的视频表盘模型 */
-  private applyModel(data: Object): void {
-    try {
-      const model: CreekVideoDialParseModel = parseCreekVideoDialParseModel(data as string)
-      this.model = model
-      if (model.videoPath.length > 0) {
-        this.videoSrc = this.filePath(model.videoPath)
-      }
-    } catch (error) {
-      this.statusText = `解析表盘模型失败: ${error}`
-      CreekLogger.error('VideoDialPage', `parse model failed: %{public}s`, `${error}`)
+  /** 使用 SDK 返回的视频表盘模型 */
+  private applyModel(model: CreekVideoDialParseModel): void {
+    this.model = model
+    if (model.videoPath.length > 0) {
+      this.videoSrc = this.filePath(model.videoPath)
     }
   }
 
@@ -423,8 +416,8 @@ export default struct VideoDialPage {
     const selected: number = model.videoSelectIndex
     if (selected < model.appColors.length && selected < model.colorSelectIndexList.length) {
       CreekManager.instance.setCurrentVideoColor(selected, model.colorSelectIndexList[selected],
-        (data: Object): void => {
-          this.applyModel(data)
+        (result: CreekVideoDialParseModel): void => {
+          this.applyModel(result)
           this.refreshClockPosition()
         }, (code: number, message: string): void => {
           CreekLogger.error('VideoDialPage', `refresh color failed: ${code}, %{public}s`, message)
@@ -447,8 +440,8 @@ export default struct VideoDialPage {
     }
     CreekManager.instance.setCurrentVideoClockPosition(selected,
       model.clockPositionSelectIndexList[selected],
-      (data: Object): void => {
-        this.applyModel(data)
+      (result: CreekVideoDialParseModel): void => {
+        this.applyModel(result)
       }, (code: number, message: string): void => {
         CreekLogger.error('VideoDialPage', `refresh position failed: ${code}, %{public}s`, message)
       })
@@ -464,8 +457,8 @@ export default struct VideoDialPage {
     model.colorSelectIndexList[model.videoSelectIndex] = index
     this.refreshModel()
     CreekManager.instance.setCurrentVideoColor(model.videoSelectIndex, index,
-      (data: Object): void => {
-        this.applyModel(data)
+      (result: CreekVideoDialParseModel): void => {
+        this.applyModel(result)
       }, (code: number, message: string): void => {
         CreekLogger.error('VideoDialPage', `set color failed: ${code}, %{public}s`, message)
         ToastUtil.show('切换颜色失败')
@@ -482,8 +475,8 @@ export default struct VideoDialPage {
     model.clockPositionSelectIndexList[model.videoSelectIndex] = index
     this.refreshModel()
     CreekManager.instance.setCurrentVideoClockPosition(model.videoSelectIndex, index,
-      (data: Object): void => {
-        this.applyModel(data)
+      (result: CreekVideoDialParseModel): void => {
+        this.applyModel(result)
       }, (code: number, message: string): void => {
         CreekLogger.error('VideoDialPage', `set clock position failed: ${code}, %{public}s`, message)
         ToastUtil.show('切换时钟位置失败')

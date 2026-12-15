@@ -12,8 +12,7 @@ import {
   DialFunctionModel,
   DialTypeModel,
   ProtocolDeviceInfo,
-  dialPlatformFromValue,
-  parseCreekCustomDialParseModel
+  dialPlatformFromValue
 } from 'mylibrary'
 
 const SHAPE_SQUARE: number = 0
@@ -127,8 +126,8 @@ export default struct DialCustomerPage {
 
       this.statusText = '正在解析表盘...'
       CreekManager.instance.parseDialZip(zipBytes, dialModel, cacheDir,
-        (data: Object): void => {
-          this.applyModel(data)
+        (model: CreekCustomDialParseModel): void => {
+          this.applyModel(model)
           this.statusText = '解析成功'
           ToastUtil.show('表盘解析成功')
         }, (code: number, message: string): void => {
@@ -142,17 +141,10 @@ export default struct DialCustomerPage {
     }
   }
 
-  private applyModel(data: Object): void {
-    try {
-      const json: string = data as string
-      const model: CreekCustomDialParseModel = parseCreekCustomDialParseModel(json)
-      this.dialModel = model
-      if (this.selectedFunctionIndex >= model.functions.length) {
-        this.selectedFunctionIndex = 0
-      }
-    } catch (error) {
-      this.statusText = `解析表盘模型失败: ${error}`
-      CreekLogger.error('DialCustomerPage', `parse model failed: %{public}s`, `${error}`)
+  private applyModel(model: CreekCustomDialParseModel): void {
+    this.dialModel = model
+    if (this.selectedFunctionIndex >= model.functions.length) {
+      this.selectedFunctionIndex = 0
     }
   }
 
@@ -162,8 +154,8 @@ export default struct DialCustomerPage {
       model.backgroundSelectIndex = index
       this.refreshModel()
     }
-    CreekManager.instance.setDialBackground(index, (data: Object): void => {
-      this.applyModel(data)
+    CreekManager.instance.setDialBackground(index, (model: CreekCustomDialParseModel): void => {
+      this.applyModel(model)
       ToastUtil.show('已切换背景')
     }, (code: number, message: string): void => {
       CreekLogger.error('DialCustomerPage', `set background failed: ${code}, %{public}s`, message)
@@ -177,8 +169,8 @@ export default struct DialCustomerPage {
       model.colorSelectIndex = index
       this.refreshModel()
     }
-    CreekManager.instance.setDialColor(index, (data: Object): void => {
-      this.applyModel(data)
+    CreekManager.instance.setDialColor(index, (model: CreekCustomDialParseModel): void => {
+      this.applyModel(model)
       ToastUtil.show('已切换颜色')
     }, (code: number, message: string): void => {
       CreekLogger.error('DialCustomerPage', `set color failed: ${code}, %{public}s`, message)
@@ -208,10 +200,11 @@ export default struct DialCustomerPage {
     }
     functionItem.selectedIndex = index
     this.refreshModel()
-    CreekManager.instance.setDialFunctions(this.selectedFunctionIndexes(), (data: Object): void => {
-      this.applyModel(data)
-      ToastUtil.show('已切换功能')
-    }, (code: number, message: string): void => {
+    CreekManager.instance.setDialFunctions(this.selectedFunctionIndexes(),
+      (model: CreekCustomDialParseModel): void => {
+        this.applyModel(model)
+        ToastUtil.show('已切换功能')
+      }, (code: number, message: string): void => {
       CreekLogger.error('DialCustomerPage', `set functions failed: ${code}, %{public}s`, message)
       ToastUtil.show('切换功能失败')
     })

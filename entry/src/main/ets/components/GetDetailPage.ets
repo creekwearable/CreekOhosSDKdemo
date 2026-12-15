@@ -245,12 +245,6 @@ export default struct GetDetailPage {
           success(devices)
         }, failure)
         return
-      case 'hrBroadcastSwitch':
-        CreekManager.instance.getHrBroadcastSwitch(success, failure)
-        return
-      case 'getSupportTypeHydrateAssistant':
-        CreekManager.instance.getHydrateAssistantSupportType(success, failure)
-        return
       case 'medicineRemind':
         CreekManager.instance.getMedicineRemind(success, failure)
         return
