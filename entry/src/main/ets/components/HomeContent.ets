@@ -38,6 +38,7 @@ import {
   RepeatCalendarTime,
   ScanDevice,
   SwitchType,
+  SyncServerType
 } from 'mylibrary';
 import { GetDetailParam } from './GetDetailPage';
 
@@ -166,7 +167,12 @@ export default struct HomeContent {
     { title: '获取运动排序', type: 'sportSort' },
     { title: '获取运动子项排序', type: 'sportSub' },
     { title: '获取手表方向', type: 'getDirectionWatch' },
-    { title: '获取手表传感器', type: 'getSensorWatch' }
+    { title: '获取手表传感器', type: 'getSensorWatch' },
+    { title: '获取运动记录', type: 'sportRecord' },
+    { title: '查询运动详情', type: 'sportDetails' },
+    { title: '获取HRV上传状态', type: 'hrvUploadStatus' },
+    { title: '获取睡眠上传天数', type: 'sleepUploadDays' },
+    { title: '原始数据库查询', type: 'rawQueryDB' }
   ]
 
   /** 打开扫描页 */
@@ -452,7 +458,7 @@ export default struct HomeContent {
         ToastUtil.show('已设置数据库用户ID')
         break
       case 'updateDBUploadStatus':
-        CreekManager.instance.updateDBUploadStatus(0, (ok: boolean): void => {
+        CreekManager.instance.updateDBUploadStatus(SyncServerType.activity, (ok: boolean): void => {
           ToastUtil.show(ok ? '更新上传状态成功' : '更新上传状态失败')
         }, (code: number, message: string): void => {
           CreekLogger.error('CreekHost', `updateDBUploadStatus failed: ${code}, %{public}s`, message)

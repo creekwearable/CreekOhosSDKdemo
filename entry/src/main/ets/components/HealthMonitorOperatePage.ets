@@ -6,12 +6,31 @@ import {
   NotifyType,
   OperateType,
   ProtocolHealthMonitorAutoAdjust,
+  ProtocolHealthMonitorInquireReply,
   ProtocolHealthMonitorOperate,
   ProtocolHeartMonitorNotify
 } from 'mylibrary'
 import { ColorUtils } from '../utils/ColorUtils'
 import { LoadingUtil } from '../utils/LoadingUtil'
 import { ToastUtil } from '../utils/ToastUtil'
+
+interface SwitchRowParam {
+  title: string
+  checked: boolean
+  changed: (value: boolean) => void
+}
+
+interface NumberRowParam {
+  label: string
+  value: string
+  changed: (value: string) => void
+}
+
+interface TimeInputRowParam {
+  label: string
+  value: string
+  changed: (value: string) => void
+}
 
 @Component
 export default struct HealthMonitorOperatePage {
@@ -77,74 +96,31 @@ export default struct HealthMonitorOperatePage {
     return Math.min(59, Math.max(0, minute))
   }
 
-  private healthTypeFrom(text: string, fallback: number): number {
-    switch (text) {
-      case 'HEART_RATE': return HealthType.HEART_RATE
-      case 'STRESS': return HealthType.STRESS
-      case 'SPO2': return HealthType.SPO2
-      case 'NOISE': return HealthType.NOISE
-      case 'BODY_ENERGY': return HealthType.BODY_ENERGY
-      case 'RESPIRATORY_RATE': return HealthType.RESPIRATORY_RATE
-      case 'SKIN_TEMPERATURE': return HealthType.SKIN_TEMPERATURE
-      case 'ATRIAL_FIBRILLATION': return HealthType.ATRIAL_FIBRILLATION
-      case 'OSA': return HealthType.OSA
-      case 'EDA_STRESS': return 9
-      default: {
-        const value = this.toInt(text, -1)
-        return value >= 0 && value < this.healthTypeLabels.length ? value : fallback
-      }
+  private applyQueryResult(reply: ProtocolHealthMonitorInquireReply): void {
+    this.funcTable = reply.funcTable
+    this.measurementInterval = reply.measurementInterval > 0 ? `${reply.measurementInterval}` : ''
+
+    if (reply.healthType >= 0 && reply.healthType < this.healthTypeLabels.length) {
+      this.selectedHealthType = reply.healthType
     }
-  }
-
-  private modeFrom(text: string, fallback: number): number {
-    switch (text) {
-      case 'MANUAL': return HealthMonitorMode.MANUAL
-      case 'AUTO': return HealthMonitorMode.AUTO
-      case 'CONTINUOUS': return HealthMonitorMode.CONTINUOUS
-      case 'INTELLIHENT': return HealthMonitorMode.INTELLIHENT
-      default: {
-        const value = this.toInt(text, -1)
-        return value >= 0 && value < this.modeLabels.length ? value : fallback
-      }
+    if (reply.defaultMode >= 0 && reply.defaultMode < this.modeLabels.length) {
+      this.selectedMode = reply.defaultMode
     }
-  }
 
-  private notifyFrom(text: string, fallback: number): number {
-    switch (text) {
-      case 'ALLOW': return NotifyType.ALLOW
-      case 'SILENT': return NotifyType.SILENT
-      case 'CLOSE': return NotifyType.CLOSE
-      default: {
-        const value = this.toInt(text, -1)
-        return value >= 0 && value < this.notifyLabels.length ? value : fallback
-      }
-    }
-  }
-
-  private parseRepeat(value: string): boolean[] {
-    const result: boolean[] = [false, false, false, false, false, false, false]
-    const inner = value.replace('[', '').replace(']', '')
-    const parts = inner.split(',')
-    for (let i: number = 0; i < parts.length && i < result.length; i++) {
-      result[i] = parts[i].trim() === 'true'
-    }
-    return result
-  }
-
-  private applyQueryResult(text: string): void {
-    let section: string = ''
-    let autoStartHour: number = 8
-    let autoStartMinute: number = 0
-    let autoEndHour: number = 22
-    let autoEndMinute: number = 0
-    let notifyStartHour: number = 8
-    let notifyStartMinute: number = 0
-    let notifyEndHour: number = 22
-    let notifyEndMinute: number = 0
-
-    this.measurementInterval = '0'
     this.autoAdjustEnabled = false
     this.autoAdjustMode = HealthMonitorMode.CONTINUOUS
+    this.autoAdjustStart = '08:00'
+    this.autoAdjustEnd = '22:00'
+    const adjust = reply.modeAutoAdjust
+    if (adjust !== undefined) {
+      this.autoAdjustEnabled = adjust.switchFlag
+      if (adjust.adjustMode >= 0 && adjust.adjustMode < this.modeLabels.length) {
+        this.autoAdjustMode = adjust.adjustMode
+      }
+      this.autoAdjustStart = this.formatTime(adjust.startHour, adjust.startMinute)
+      this.autoAdjustEnd = this.formatTime(adjust.endHour, adjust.endMinute)
+    }
+
     this.notifyFlag = NotifyType.ALLOW
     this.highRemindEnabled = false
     this.lowRemindEnabled = false
@@ -152,94 +128,31 @@ export default struct HealthMonitorOperatePage {
     this.lowThreshold = '0'
     this.remindIntervalEnabled = false
     this.remindInterval = '0'
+    this.notifyStart = '08:00'
+    this.notifyEnd = '22:00'
     this.repeatDays = [false, false, false, false, false, false, false]
-    this.funcTable = 0
+    const notify = reply.notifySetting
+    if (notify !== undefined) {
+      if (notify.notifyFlag >= 0 && notify.notifyFlag < this.notifyLabels.length) {
+        this.notifyFlag = notify.notifyFlag
+      }
+      this.highRemindEnabled = notify.highRemindSwitch
+      this.lowRemindEnabled = notify.lowRemindSwitch
+      this.highThreshold = `${notify.highThresholdValue}`
+      this.lowThreshold = `${notify.lowThresholdValue}`
+      this.remindIntervalEnabled = notify.interval > 0
+      this.remindInterval = `${notify.interval}`
 
-    const lines = text.split('\n')
-    for (const rawLine of lines) {
-      const line = rawLine.trim()
-      if (line.length === 0) {
-        continue
+      const nextRepeatDays: boolean[] = [false, false, false, false, false, false, false]
+      for (let i: number = 0; i < nextRepeatDays.length && i < notify.repeat.length; i++) {
+        nextRepeatDays[i] = notify.repeat[i]
       }
-      if (line.endsWith('{')) {
-        const mark = line.indexOf(':')
-        section = mark >= 0 ? line.substring(0, mark).trim() : ''
-        continue
-      }
-      if (line === '}') {
-        section = ''
-        continue
-      }
-      const mark = line.indexOf(':')
-      if (mark < 0) {
-        continue
-      }
-      const key = line.substring(0, mark).trim()
-      const value = line.substring(mark + 1).trim()
+      this.repeatDays = nextRepeatDays
 
-      if (section.length === 0) {
-        if (key === 'healthType') {
-          this.selectedHealthType = this.healthTypeFrom(value, this.selectedHealthType)
-        } else if (key === 'defaultMode') {
-          this.selectedMode = this.modeFrom(value, this.selectedMode)
-        } else if (key === 'measurementInterval') {
-          this.measurementInterval = `${this.toInt(value, 0)}`
-        } else if (key === 'funcTable') {
-          this.funcTable = this.toInt(value, 0)
-        }
-        continue
-      }
-
-      if (section === 'modeAutoAdjust') {
-        if (key === 'switchFlag') {
-          this.autoAdjustEnabled = value === 'true'
-        } else if (key === 'adjustMode') {
-          this.autoAdjustMode = this.modeFrom(value, HealthMonitorMode.CONTINUOUS)
-        } else if (key === 'startHour') {
-          autoStartHour = this.toInt(value, autoStartHour)
-        } else if (key === 'startMinute') {
-          autoStartMinute = this.toInt(value, autoStartMinute)
-        } else if (key === 'endHour') {
-          autoEndHour = this.toInt(value, autoEndHour)
-        } else if (key === 'endMinute') {
-          autoEndMinute = this.toInt(value, autoEndMinute)
-        }
-        continue
-      }
-
-      if (section === 'notifySetting') {
-        if (key === 'notifyFlag') {
-          this.notifyFlag = this.notifyFrom(value, NotifyType.ALLOW)
-        } else if (key === 'highRemindSwitch') {
-          this.highRemindEnabled = value === 'true'
-        } else if (key === 'lowRemindSwitch') {
-          this.lowRemindEnabled = value === 'true'
-        } else if (key === 'highThresholdValue') {
-          this.highThreshold = `${this.toInt(value, 0)}`
-        } else if (key === 'lowThresholdValue') {
-          this.lowThreshold = `${this.toInt(value, 0)}`
-        } else if (key === 'interval') {
-          const interval = this.toInt(value, 0)
-          this.remindIntervalEnabled = interval > 0
-          this.remindInterval = `${interval}`
-        } else if (key === 'repeat') {
-          this.repeatDays = this.parseRepeat(value)
-        } else if (key === 'startHour') {
-          notifyStartHour = this.toInt(value, notifyStartHour)
-        } else if (key === 'startMinute') {
-          notifyStartMinute = this.toInt(value, notifyStartMinute)
-        } else if (key === 'endHour') {
-          notifyEndHour = this.toInt(value, notifyEndHour)
-        } else if (key === 'endMinute') {
-          notifyEndMinute = this.toInt(value, notifyEndMinute)
-        }
-      }
+      this.notifyStart = this.formatTime(notify.startHour, notify.startMinute)
+      this.notifyEnd = this.formatTime(notify.endHour, notify.endMinute)
     }
 
-    this.autoAdjustStart = this.formatTime(autoStartHour, autoStartMinute)
-    this.autoAdjustEnd = this.formatTime(autoEndHour, autoEndMinute)
-    this.notifyStart = this.formatTime(notifyStartHour, notifyStartMinute)
-    this.notifyEnd = this.formatTime(notifyEndHour, notifyEndMinute)
     this.refreshConfigSummary()
   }
 
@@ -280,7 +193,9 @@ export default struct HealthMonitorOperatePage {
     const lines: string[] = []
     lines.push(`健康类型：${this.healthTypeLabels[this.selectedHealthType]}`)
     lines.push(`监测模式：${this.modeLabels[this.selectedMode]}`)
-    lines.push(`测量间隔：${this.toInt(this.measurementInterval, 0)} 秒`)
+    if (this.measurementInterval.trim().length > 0 && this.toInt(this.measurementInterval, 0) > 0) {
+      lines.push(`测量间隔：${this.toInt(this.measurementInterval, 0)} 秒`)
+    }
     lines.push(`自动调整：${this.autoAdjustEnabled ? `开启 / ${this.modeLabels[this.autoAdjustMode]} / ${this.autoAdjustStart}-${this.autoAdjustEnd}` : '关闭'}`)
     lines.push(`通知类型：${this.notifyLabels[this.notifyFlag]}`)
     lines.push(`过高提醒：${this.highRemindEnabled ? `${this.toInt(this.highThreshold, 0)}` : '关闭'}`)
@@ -299,9 +214,8 @@ export default struct HealthMonitorOperatePage {
     LoadingUtil.show(8000, '查询健康监测配置...')
     CreekManager.instance.getHealthyMonitor(operate, (data: Object): void => {
       LoadingUtil.hide()
-      const text: string = formatGetResponse(data)
-      this.rawReply = text
-      this.applyQueryResult(text)
+      this.rawReply = formatGetResponse(data)
+      this.applyQueryResult(data as ProtocolHealthMonitorInquireReply)
       ToastUtil.success('查询成功')
     }, (code: number, message: string): void => {
       LoadingUtil.hide()
@@ -315,7 +229,8 @@ export default struct HealthMonitorOperatePage {
     operate.operate = OperateType.SET
     operate.healthType = this.selectedHealthType
     operate.defaultMode = this.selectedMode
-    operate.measurementInterval = this.toInt(this.measurementInterval, 0)
+    operate.measurementInterval = this.measurementInterval.trim().length > 0
+      ? this.toInt(this.measurementInterval, 0) : 0
 
     const adjust = new ProtocolHealthMonitorAutoAdjust()
     adjust.switchFlag = this.autoAdjustEnabled
@@ -387,19 +302,19 @@ export default struct HealthMonitorOperatePage {
   }
 
   @Builder
-  NumberRow(label: string, value: string, changed: (value: string) => void): void {
+  NumberRow(param: NumberRowParam): void {
     Row() {
-      Text(label)
+      Text(param.label)
         .fontSize(13)
         .fontColor(ColorUtils.TEXT_SECONDARY)
         .width(100)
-      TextInput({ text: value, placeholder: '0' })
+      TextInput({ text: param.value, placeholder: '0' })
         .type(InputType.Number)
         .height(38)
         .layoutWeight(1)
         .backgroundColor(ColorUtils.PAGE_BACKGROUND_COOL)
         .onChange((next: string): void => {
-          changed(next)
+          param.changed(next)
         })
     }
     .width('100%')
@@ -407,33 +322,33 @@ export default struct HealthMonitorOperatePage {
   }
 
   @Builder
-  TimeInputRow(label: string, value: string, changed: (value: string) => void): void {
+  TimeInputRow(param: TimeInputRowParam): void {
     Row() {
-      Text(label)
+      Text(param.label)
         .fontSize(13)
         .fontColor(ColorUtils.TEXT_SECONDARY)
         .width(50)
-      TextInput({ text: value, placeholder: '08:00' })
+      TextInput({ text: param.value, placeholder: '08:00' })
         .height(38)
         .layoutWeight(1)
         .backgroundColor(ColorUtils.PAGE_BACKGROUND_COOL)
         .onChange((next: string): void => {
-          changed(next)
+          param.changed(next)
         })
     }
     .layoutWeight(1)
   }
 
   @Builder
-  SwitchRow(title: string, checked: boolean, changed: (value: boolean) => void): void {
+  SwitchRow(param: SwitchRowParam): void {
     Row() {
-      Text(title)
+      Text(param.title)
         .fontSize(14)
         .fontColor(ColorUtils.TEXT_PRIMARY)
         .layoutWeight(1)
-      Toggle({ type: ToggleType.Switch, isOn: checked })
+      Toggle({ type: ToggleType.Switch, isOn: param.checked })
         .onChange((isOn: boolean): void => {
-          changed(isOn)
+          param.changed(isOn)
         })
     }
     .width('100%')
@@ -442,20 +357,6 @@ export default struct HealthMonitorOperatePage {
 
   build() {
     Column() {
-      Column() {
-        Text('健康监测获取和设置')
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ColorUtils.WHITE)
-        Text('查询设备配置，调整后一键保存')
-          .fontSize(12)
-          .fontColor('#DCE8FF')
-          .margin({ top: 6 })
-      }
-      .width('100%')
-      .padding({ left: 18, right: 18, top: 16, bottom: 16 })
-      .backgroundColor(ColorUtils.PRIMARY_BLUE)
-
       Scroll() {
         Column() {
           Column() {
@@ -482,7 +383,7 @@ export default struct HealthMonitorOperatePage {
           .padding(16)
           .borderRadius(14)
           .backgroundColor(ColorUtils.WHITE)
-          .margin({ top: 14, bottom: 12 })
+          .margin({ top: 5, bottom: 12 })
 
           Row({ space: 10 }) {
             Button('查询配置')
@@ -548,9 +449,15 @@ export default struct HealthMonitorOperatePage {
             .width('100%')
             .margin({ bottom: 8 })
 
-            this.NumberRow('测量间隔(秒)', this.measurementInterval, (value: string): void => {
-              this.measurementInterval = value
-            })
+            if (this.measurementInterval.trim().length > 0 && this.toInt(this.measurementInterval, 0) > 0) {
+              this.NumberRow({
+                label: '测量间隔(秒)',
+                value: this.measurementInterval,
+                changed: (value: string): void => {
+                  this.measurementInterval = value
+                }
+              })
+            }
           }
           .width('100%')
           .padding(16)
@@ -560,8 +467,12 @@ export default struct HealthMonitorOperatePage {
 
           Column() {
             this.SectionTitle('模式自动调整')
-            this.SwitchRow('开启自动调整', this.autoAdjustEnabled, (value: boolean): void => {
-              this.autoAdjustEnabled = value
+            this.SwitchRow({
+              title: '开启自动调整',
+              checked: this.autoAdjustEnabled,
+              changed: (value: boolean): void => {
+                this.autoAdjustEnabled = value
+              }
             })
             if (this.autoAdjustEnabled) {
               Column() {
@@ -583,11 +494,19 @@ export default struct HealthMonitorOperatePage {
                 .margin({ top: 8, bottom: 10 })
 
                 Row({ space: 10 }) {
-                  this.TimeInputRow('开始', this.autoAdjustStart, (value: string): void => {
-                    this.autoAdjustStart = value
+                  this.TimeInputRow({
+                    label: '开始',
+                    value: this.autoAdjustStart,
+                    changed: (value: string): void => {
+                      this.autoAdjustStart = value
+                    }
                   })
-                  this.TimeInputRow('结束', this.autoAdjustEnd, (value: string): void => {
-                    this.autoAdjustEnd = value
+                  this.TimeInputRow({
+                    label: '结束',
+                    value: this.autoAdjustEnd,
+                    changed: (value: string): void => {
+                      this.autoAdjustEnd = value
+                    }
                   })
                 }
                 .width('100%')
@@ -621,30 +540,54 @@ export default struct HealthMonitorOperatePage {
             .width('100%')
             .margin({ bottom: 8 })
 
-            this.SwitchRow('过高阈值提醒', this.highRemindEnabled, (value: boolean): void => {
-              this.highRemindEnabled = value
+            this.SwitchRow({
+              title: '过高阈值提醒',
+              checked: this.highRemindEnabled,
+              changed: (value: boolean): void => {
+                this.highRemindEnabled = value
+              }
             })
             if (this.highRemindEnabled) {
-              this.NumberRow('过高阈值', this.highThreshold, (value: string): void => {
-                this.highThreshold = value
+              this.NumberRow({
+                label: '过高阈值',
+                value: this.highThreshold,
+                changed: (value: string): void => {
+                  this.highThreshold = value
+                }
               })
             }
 
-            this.SwitchRow('过低阈值提醒', this.lowRemindEnabled, (value: boolean): void => {
-              this.lowRemindEnabled = value
+            this.SwitchRow({
+              title: '过低阈值提醒',
+              checked: this.lowRemindEnabled,
+              changed: (value: boolean): void => {
+                this.lowRemindEnabled = value
+              }
             })
             if (this.lowRemindEnabled) {
-              this.NumberRow('过低阈值', this.lowThreshold, (value: string): void => {
-                this.lowThreshold = value
+              this.NumberRow({
+                label: '过低阈值',
+                value: this.lowThreshold,
+                changed: (value: string): void => {
+                  this.lowThreshold = value
+                }
               })
             }
 
-            this.SwitchRow('提醒间隔', this.remindIntervalEnabled, (value: boolean): void => {
-              this.remindIntervalEnabled = value
+            this.SwitchRow({
+              title: '提醒间隔',
+              checked: this.remindIntervalEnabled,
+              changed: (value: boolean): void => {
+                this.remindIntervalEnabled = value
+              }
             })
             if (this.remindIntervalEnabled) {
-              this.NumberRow('间隔(分钟)', this.remindInterval, (value: string): void => {
-                this.remindInterval = value
+              this.NumberRow({
+                label: '间隔(分钟)',
+                value: this.remindInterval,
+                changed: (value: string): void => {
+                  this.remindInterval = value
+                }
               })
             }
 
@@ -659,21 +602,21 @@ export default struct HealthMonitorOperatePage {
                   Row() {
                     Text(this.weekLabels[index])
                       .fontSize(12)
-                      .fontColor(this.repeatDays[index] ? ColorUtils.WHITE : ColorUtils.TEXT_SECONDARY)
+                      .fontColor(value ? ColorUtils.WHITE : ColorUtils.TEXT_SECONDARY)
                   }
                   .width(54)
                   .height(34)
                   .justifyContent(FlexAlign.Center)
-                  .backgroundColor(this.repeatDays[index] ? ColorUtils.PRIMARY_BLUE : ColorUtils.SURFACE_MUTED)
+                  .backgroundColor(value ? ColorUtils.PRIMARY_BLUE : ColorUtils.SURFACE_MUTED)
                   .borderRadius(8)
                   .borderWidth(1)
-                  .borderColor(this.repeatDays[index] ? ColorUtils.PRIMARY_BLUE : '#DDDDDD')
+                  .borderColor(value ? ColorUtils.PRIMARY_BLUE : '#DDDDDD')
                   .onClick((): void => {
                     const next = this.repeatDays.slice()
                     next[index] = !next[index]
                     this.repeatDays = next
                   })
-                }, (value: boolean, index: number): string => `${index}`)
+                }, (value: boolean, index: number): string => `${index}-${value}`)
               }
               .height(40)
               .padding({ right: 4 })
@@ -683,11 +626,19 @@ export default struct HealthMonitorOperatePage {
             .scrollBar(BarState.Off)
 
             Row({ space: 10 }) {
-              this.TimeInputRow('开始', this.notifyStart, (value: string): void => {
-                this.notifyStart = value
+              this.TimeInputRow({
+                label: '开始',
+                value: this.notifyStart,
+                changed: (value: string): void => {
+                  this.notifyStart = value
+                }
               })
-              this.TimeInputRow('结束', this.notifyEnd, (value: string): void => {
-                this.notifyEnd = value
+              this.TimeInputRow({
+                label: '结束',
+                value: this.notifyEnd,
+                changed: (value: string): void => {
+                  this.notifyEnd = value
+                }
               })
             }
             .width('100%')

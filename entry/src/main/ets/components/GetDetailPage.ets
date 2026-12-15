@@ -275,6 +275,20 @@ export default struct GetDetailPage {
       case 'getSensorWatch':
         CreekManager.instance.getWatchSensor(success, failure)
         return
+      case 'sportRecord':
+        CreekManager.instance.getSportRecord(1000, success, failure)
+        return
+      case 'hrvUploadStatus':
+        CreekManager.instance.getHrvUploadStatus(success, failure)
+        return
+      case 'sleepUploadDays':
+        CreekManager.instance.getSleepUploadDays(success, failure)
+        return
+      case 'rawQueryDB':
+        CreekManager.instance.rawQueryDB(
+          "SELECT name FROM sqlite_master WHERE type = 'table'",
+          success, failure)
+        return
       default:
         CreekLogger.error('GetDetailPage', `unsupported get type: %{public}s`, this.commandType)
         failure(-1, `不支持的查询类型: ${this.commandType}`)
