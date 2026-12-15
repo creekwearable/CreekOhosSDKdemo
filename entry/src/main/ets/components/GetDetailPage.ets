@@ -245,6 +245,36 @@ export default struct GetDetailPage {
           success(devices)
         }, failure)
         return
+      case 'hrBroadcastSwitch':
+        CreekManager.instance.getHrBroadcastSwitch(success, failure)
+        return
+      case 'getSupportTypeHydrateAssistant':
+        CreekManager.instance.getHydrateAssistantSupportType(success, failure)
+        return
+      case 'medicineRemind':
+        CreekManager.instance.getMedicineRemind(success, failure)
+        return
+      case 'menstrual':
+        CreekManager.instance.getMenstrual(success, failure)
+        return
+      case 'sportAdjust':
+        CreekManager.instance.getSportAdjust(success, failure)
+        return
+      case 'sportIdentification':
+        CreekManager.instance.getSportIdentification(success, failure)
+        return
+      case 'sportSort':
+        CreekManager.instance.getSportSort(success, failure)
+        return
+      case 'sportSub':
+        CreekManager.instance.getSportSub(success, failure)
+        return
+      case 'getDirectionWatch':
+        CreekManager.instance.getWatchDirection(success, failure)
+        return
+      case 'getSensorWatch':
+        CreekManager.instance.getWatchSensor(success, failure)
+        return
       default:
         CreekLogger.error('GetDetailPage', `unsupported get type: %{public}s`, this.commandType)
         failure(-1, `不支持的查询类型: ${this.commandType}`)

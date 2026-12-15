@@ -156,7 +156,17 @@ export default struct HomeContent {
     { title: '自定义专注模式', type: 'CustomFocusModePage' },
     { title: '动态调整运动', type: 'SportAdjustPage' },
     { title: 'AI功能配置', type: 'AiFeatureConfigPage' },
-    { title: '健康监测获取和设置', type: 'HealthMonitorOperatePage' }
+    { title: '健康监测获取和设置', type: 'HealthMonitorOperatePage' },
+    { title: '获取心率广播开关', type: 'hrBroadcastSwitch' },
+    { title: '获取补水助手支持类型', type: 'getSupportTypeHydrateAssistant' },
+    { title: '获取用药提醒', type: 'medicineRemind' },
+    { title: '获取经期设置', type: 'menstrual' },
+    { title: '获取运动调整配置', type: 'sportAdjust' },
+    { title: '获取运动智能识别', type: 'sportIdentification' },
+    { title: '获取运动排序', type: 'sportSort' },
+    { title: '获取运动子项排序', type: 'sportSub' },
+    { title: '获取手表方向', type: 'getDirectionWatch' },
+    { title: '获取手表传感器', type: 'getSensorWatch' }
   ]
 
   /** 打开扫描页 */

@@ -1,30 +1,10 @@
 import image from '@ohos.multimedia.image'
-import { collections } from '@kit.ArkTS'
 import {
-  BoolCallback, CommonFailureCallback, CreekLogger, CreekManager
+  CreekLogger, CreekManager, ProtocolWatchDialPlateInquireReply
 } from 'mylibrary'
 import { ColorUtils } from '../utils/ColorUtils'
 import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
-
-interface WatchDialListItemCompat {
-  dialType: number
-  version: number
-  dialSize: number
-  dialName: collections.Uint8Array
-}
-
-interface WatchDialInquireReplyCompat {
-  nowShowPlateName: collections.Uint8Array
-  listItem: WatchDialListItemCompat[]
-}
-
-interface WatchDialManagerCompat {
-  setWatchDial(dialNames: string[], callback?: BoolCallback,
-    failure?: CommonFailureCallback): void
-  delWatchDial(dialNames: string[], callback?: BoolCallback,
-    failure?: CommonFailureCallback): void
-}
 
 class DialSettingItem {
   name: string = ''
@@ -82,7 +62,7 @@ export default struct DialSettingPage {
   /** 查询手表中的表盘列表 */
   private loadDials(): void {
     CreekManager.instance.getWatchDial((data: Object): void => {
-      const reply = data as WatchDialInquireReplyCompat
+      const reply = data as ProtocolWatchDialPlateInquireReply
       const currentName: string = CommonUtils.protoBytesToString(reply.nowShowPlateName)
       const items: DialSettingItem[] = []
       for (let i: number = 0; i < reply.listItem.length; i++) {
@@ -160,8 +140,7 @@ export default struct DialSettingPage {
     const name: string = names[0]
     this.operating = true
     this.statusText = `正在设置表盘：${name}`
-    const manager: WatchDialManagerCompat = CreekManager.instance as WatchDialManagerCompat
-    manager.setWatchDial([name], (ok: boolean): void => {
+    CreekManager.instance.setWatchDial([name], (ok: boolean): void => {
       this.operating = false
       this.statusText = ok ? `设置成功：${name}` : `设置失败：${name}`
       ToastUtil.show(ok ? '设置成功' : '设置失败')
@@ -184,8 +163,7 @@ export default struct DialSettingPage {
     }
     this.operating = true
     this.statusText = `正在删除表盘：${names.join(', ')}`
-    const manager: WatchDialManagerCompat = CreekManager.instance as WatchDialManagerCompat
-    manager.delWatchDial(names, (ok: boolean): void => {
+    CreekManager.instance.delWatchDial(names, (ok: boolean): void => {
       this.operating = false
       this.statusText = ok ? `删除成功：${names.join(', ')}` : `删除失败：${names.join(', ')}`
       ToastUtil.show(ok ? '删除成功' : '删除失败')

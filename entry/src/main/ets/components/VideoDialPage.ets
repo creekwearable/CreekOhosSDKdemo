@@ -12,82 +12,15 @@ import {
   CreekGlobal,
   CreekLogger,
   CreekManager,
+  CreekVideoDialParseModel,
   ProtocolDeviceInfo,
-  dialPlatformFromValue
+  dialPlatformFromValue,
+  parseCreekVideoDialParseModel
 } from 'mylibrary'
 
 const SHAPE_SQUARE: number = 0
 const SHAPE_ROUND: number = 1
 const DEV_TYPE_RING: number = 2
-
-interface CreekVideoDialParseModelCompat {
-  videoImagePaths: string[]
-  appColors: string[]
-  clockPositionImagePaths: string[]
-  videoSelectIndex: number
-  colorSelectIndexList: number[]
-  clockPositionSelectIndexList: number[]
-  previewImageBytes: string
-  videoPath: string
-}
-
-interface VideoManagerCompat {
-  parseVideoDial(path: string, dialModel: CreekDialModel,
-    success: (data: Object) => void, failure?: (code: number, message: string) => void): void
-  setVideoDial(videoPath: string, startSecond: number, endSecond: number,
-    cropW: number, cropH: number, cropX: number, cropY: number,
-    success: (data: Object) => void, failure?: (code: number, message: string) => void): void
-  setCurrentVideoColor(videoSelectIndex: number, colorSelectIndex: number,
-    success: (data: Object) => void, failure?: (code: number, message: string) => void): void
-  setCurrentVideoClockPosition(videoSelectIndex: number, clockPositionSelectIndex: number,
-    success: (data: Object) => void, failure?: (code: number, message: string) => void): void
-  encodeVideoDial(success: (data: Object) => void,
-    failure?: (code: number, message: string) => void): void
-}
-
-function asStringCompat(value: Object | undefined, fallback: string = ''): string {
-  return typeof value === 'string' ? value as string : fallback
-}
-
-function asNumberCompat(value: Object | undefined, fallback: number = 0): number {
-  return typeof value === 'number' ? value as number : fallback
-}
-
-function asStringArrayCompat(value: Object | undefined): string[] {
-  const result: string[] = []
-  if (value !== undefined && Array.isArray(value)) {
-    const items: Object[] = value as Object[]
-    for (const item of items) {
-      result.push(asStringCompat(item))
-    }
-  }
-  return result
-}
-
-function asNumberArrayCompat(value: Object | undefined): number[] {
-  const result: number[] = []
-  if (value !== undefined && Array.isArray(value)) {
-    const items: Object[] = value as Object[]
-    for (const item of items) {
-      result.push(asNumberCompat(item))
-    }
-  }
-  return result
-}
-
-function parseCreekVideoDialParseModelCompat(text: string): CreekVideoDialParseModelCompat {
-  const root: Record<string, Object> = JSON.parse(text) as Record<string, Object>
-  return {
-    videoImagePaths: asStringArrayCompat(root['videoImagePaths']),
-    appColors: asStringArrayCompat(root['appColors']),
-    clockPositionImagePaths: asStringArrayCompat(root['clockPositionImagePaths']),
-    videoSelectIndex: asNumberCompat(root['videoSelectIndex']),
-    colorSelectIndexList: asNumberArrayCompat(root['colorSelectIndexList']),
-    clockPositionSelectIndexList: asNumberArrayCompat(root['clockPositionSelectIndexList']),
-    previewImageBytes: asStringCompat(root['previewImageBytes']),
-    videoPath: asStringCompat(root['videoPath'])
-  }
-}
 
 interface VideoProbeResult {
   width: number
@@ -104,7 +37,7 @@ interface VideoCropRect {
 
 @Component
 export default struct VideoDialPage {
-  @State private model: CreekVideoDialParseModelCompat | null = null
+  @State private model: CreekVideoDialParseModel | null = null
   @State private statusText: string = '准备解析视频表盘...'
   @State private processing: boolean = false
   @State private installing: boolean = false
@@ -124,11 +57,6 @@ export default struct VideoDialPage {
   /** 页面退出时停止视频播放 */
   aboutToDisappear(): void {
     this.videoController.stop()
-  }
-
-  /** 兼容公开版 SDK 中尚未声明的视频接口 */
-  private videoManager(): VideoManagerCompat {
-    return CreekManager.instance as Object as VideoManagerCompat
   }
 
   /** 将 #RRGGBB 字符串转换为 ArkTS 颜色值 */
@@ -162,11 +90,11 @@ export default struct VideoDialPage {
 
   /** 获取表盘预览图 PixelMap */
   private previewPixelMap(): image.PixelMap | null {
-    const model: CreekVideoDialParseModelCompat | null = this.model
+    const model: CreekVideoDialParseModel | null = this.model
     if (model === null) {
       return null
     }
-    return this.base64PixelMap((model as CreekVideoDialParseModelCompat).previewImageBytes)
+    return this.base64PixelMap((model as CreekVideoDialParseModel).previewImageBytes)
   }
 
   /** 根据设备尺寸选择视频表盘模板名 */
@@ -233,7 +161,7 @@ export default struct VideoDialPage {
       this.cacheDir = await this.extractTemplate(context, name)
 
       this.statusText = `正在解析 ${name} 模板...`
-      this.videoManager().parseVideoDial(this.cacheDir, dialModel,
+      CreekManager.instance.parseVideoDial(this.cacheDir, dialModel,
         (data: Object): void => {
           this.applyModel(data)
           this.statusText = '视频表盘已就绪，点击表盘选择视频'
@@ -327,7 +255,7 @@ export default struct VideoDialPage {
   /** 解析桥接返回的视频表盘模型 */
   private applyModel(data: Object): void {
     try {
-      const model: CreekVideoDialParseModelCompat = parseCreekVideoDialParseModelCompat(data as string)
+      const model: CreekVideoDialParseModel = parseCreekVideoDialParseModel(data as string)
       this.model = model
       if (model.videoPath.length > 0) {
         this.videoSrc = this.filePath(model.videoPath)
@@ -340,7 +268,7 @@ export default struct VideoDialPage {
 
   /** 复制模型数组以触发 ArkUI 状态刷新 */
   private refreshModel(): void {
-    const model: CreekVideoDialParseModelCompat | null = this.model
+    const model: CreekVideoDialParseModel | null = this.model
     if (model !== null) {
       this.model = {
         videoImagePaths: [...model.videoImagePaths],
@@ -457,11 +385,11 @@ export default struct VideoDialPage {
       const crop: VideoCropRect = this.centerCrop(probe.width, probe.height)
       const seconds: number = Math.max(1, Math.min(5, probe.duration))
 
-      this.videoManager().setVideoDial(sourcePath, 0, seconds,
+      CreekManager.instance.setVideoDial(sourcePath, 0, seconds,
         crop.width, crop.height, crop.x, crop.y,
         (data: Object): void => {
           const videoPath: string = data as string
-          const model: CreekVideoDialParseModelCompat | null = this.model
+          const model: CreekVideoDialParseModel | null = this.model
           if (model !== null) {
             model.videoPath = videoPath
             this.refreshModel()
@@ -488,13 +416,13 @@ export default struct VideoDialPage {
 
   /** 按当前模型状态重新应用颜色和时钟位置 */
   private refreshSelectedSettings(): void {
-    const model: CreekVideoDialParseModelCompat | null = this.model
+    const model: CreekVideoDialParseModel | null = this.model
     if (model === null) {
       return
     }
     const selected: number = model.videoSelectIndex
     if (selected < model.appColors.length && selected < model.colorSelectIndexList.length) {
-      this.videoManager().setCurrentVideoColor(selected, model.colorSelectIndexList[selected],
+      CreekManager.instance.setCurrentVideoColor(selected, model.colorSelectIndexList[selected],
         (data: Object): void => {
           this.applyModel(data)
           this.refreshClockPosition()
@@ -509,7 +437,7 @@ export default struct VideoDialPage {
 
   /** 重新应用当前时钟位置 */
   private refreshClockPosition(): void {
-    const model: CreekVideoDialParseModelCompat | null = this.model
+    const model: CreekVideoDialParseModel | null = this.model
     if (model === null) {
       return
     }
@@ -517,7 +445,7 @@ export default struct VideoDialPage {
     if (selected >= model.clockPositionSelectIndexList.length) {
       return
     }
-    this.videoManager().setCurrentVideoClockPosition(selected,
+    CreekManager.instance.setCurrentVideoClockPosition(selected,
       model.clockPositionSelectIndexList[selected],
       (data: Object): void => {
         this.applyModel(data)
@@ -528,14 +456,14 @@ export default struct VideoDialPage {
 
   /** 切换当前视频表盘颜色 */
   private selectColor(index: number): void {
-    const model: CreekVideoDialParseModelCompat | null = this.model
+    const model: CreekVideoDialParseModel | null = this.model
     if (model === null || model.colorSelectIndexList.length <= model.videoSelectIndex ||
       model.colorSelectIndexList[model.videoSelectIndex] === index) {
       return
     }
     model.colorSelectIndexList[model.videoSelectIndex] = index
     this.refreshModel()
-    this.videoManager().setCurrentVideoColor(model.videoSelectIndex, index,
+    CreekManager.instance.setCurrentVideoColor(model.videoSelectIndex, index,
       (data: Object): void => {
         this.applyModel(data)
       }, (code: number, message: string): void => {
@@ -546,14 +474,14 @@ export default struct VideoDialPage {
 
   /** 切换当前视频表盘时钟位置 */
   private selectPosition(index: number): void {
-    const model: CreekVideoDialParseModelCompat | null = this.model
+    const model: CreekVideoDialParseModel | null = this.model
     if (model === null || model.clockPositionSelectIndexList.length <= model.videoSelectIndex ||
       model.clockPositionSelectIndexList[model.videoSelectIndex] === index) {
       return
     }
     model.clockPositionSelectIndexList[model.videoSelectIndex] = index
     this.refreshModel()
-    this.videoManager().setCurrentVideoClockPosition(model.videoSelectIndex, index,
+    CreekManager.instance.setCurrentVideoClockPosition(model.videoSelectIndex, index,
       (data: Object): void => {
         this.applyModel(data)
       }, (code: number, message: string): void => {
@@ -567,14 +495,14 @@ export default struct VideoDialPage {
     if (this.installing) {
       return
     }
-    const model: CreekVideoDialParseModelCompat | null = this.model
+    const model: CreekVideoDialParseModel | null = this.model
     if (model === null || model.videoPath.length === 0) {
       ToastUtil.show('请先选择视频')
       return
     }
     this.installing = true
     this.statusText = '正在编码视频表盘...'
-    this.videoManager().encodeVideoDial((data: Object): void => {
+    CreekManager.instance.encodeVideoDial((data: Object): void => {
       const bytes: Uint8Array = data as Uint8Array
       this.statusText = `编码完成，共 ${bytes.length} 字节，开始上传`
       CreekManager.instance.uploadFile('video.bin', bytes,
@@ -649,7 +577,7 @@ export default struct VideoDialPage {
         .fontColor(ColorUtils.TEXT_PRIMARY)
         .width('100%')
 
-      if ((this.model as CreekVideoDialParseModelCompat).appColors.length === 0) {
+      if ((this.model as CreekVideoDialParseModel).appColors.length === 0) {
         Text('暂无颜色可选项')
           .fontSize(12)
           .fontColor(ColorUtils.TEXT_TERTIARY)
@@ -657,7 +585,7 @@ export default struct VideoDialPage {
       } else {
         Scroll() {
           Row({ space: 10 }) {
-            ForEach((this.model as CreekVideoDialParseModelCompat).appColors,
+            ForEach((this.model as CreekVideoDialParseModel).appColors,
               (color: string, index: number): void => {
                 Column() {
                   Column()
@@ -665,10 +593,10 @@ export default struct VideoDialPage {
                     .height(48)
                     .borderRadius(24)
                     .backgroundColor(this.colorValue(color))
-                    .borderWidth((this.model as CreekVideoDialParseModelCompat).colorSelectIndexList[
-                      (this.model as CreekVideoDialParseModelCompat).videoSelectIndex] === index ? 3 : 1)
-                    .borderColor((this.model as CreekVideoDialParseModelCompat).colorSelectIndexList[
-                      (this.model as CreekVideoDialParseModelCompat).videoSelectIndex] === index
+                    .borderWidth((this.model as CreekVideoDialParseModel).colorSelectIndexList[
+                      (this.model as CreekVideoDialParseModel).videoSelectIndex] === index ? 3 : 1)
+                    .borderColor((this.model as CreekVideoDialParseModel).colorSelectIndexList[
+                      (this.model as CreekVideoDialParseModel).videoSelectIndex] === index
                       ? ColorUtils.PRIMARY_BLUE : ColorUtils.SURFACE_MUTED)
                   Text(`${index + 1}`)
                     .fontSize(11)
@@ -701,7 +629,7 @@ export default struct VideoDialPage {
         .fontColor(ColorUtils.TEXT_PRIMARY)
         .width('100%')
 
-      if ((this.model as CreekVideoDialParseModelCompat).clockPositionImagePaths.length === 0) {
+      if ((this.model as CreekVideoDialParseModel).clockPositionImagePaths.length === 0) {
         Text('暂无时钟位置可选项')
           .fontSize(12)
           .fontColor(ColorUtils.TEXT_TERTIARY)
@@ -709,7 +637,7 @@ export default struct VideoDialPage {
       } else {
         Scroll() {
           Row({ space: 10 }) {
-            ForEach((this.model as CreekVideoDialParseModelCompat).clockPositionImagePaths,
+            ForEach((this.model as CreekVideoDialParseModel).clockPositionImagePaths,
               (path: string, index: number): void => {
                 Column() {
                   Image(this.filePath(path))
@@ -718,10 +646,10 @@ export default struct VideoDialPage {
                     .objectFit(ImageFit.Contain)
                     .backgroundColor(ColorUtils.SURFACE_LIGHT)
                     .borderRadius(12)
-                    .borderWidth((this.model as CreekVideoDialParseModelCompat).clockPositionSelectIndexList[
-                      (this.model as CreekVideoDialParseModelCompat).videoSelectIndex] === index ? 3 : 1)
-                    .borderColor((this.model as CreekVideoDialParseModelCompat).clockPositionSelectIndexList[
-                      (this.model as CreekVideoDialParseModelCompat).videoSelectIndex] === index
+                    .borderWidth((this.model as CreekVideoDialParseModel).clockPositionSelectIndexList[
+                      (this.model as CreekVideoDialParseModel).videoSelectIndex] === index ? 3 : 1)
+                    .borderColor((this.model as CreekVideoDialParseModel).clockPositionSelectIndexList[
+                      (this.model as CreekVideoDialParseModel).videoSelectIndex] === index
                       ? ColorUtils.PRIMARY_BLUE : ColorUtils.SURFACE_MUTED)
                   Text(`${index + 1}`)
                     .fontSize(11)
