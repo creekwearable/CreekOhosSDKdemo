@@ -5,6 +5,7 @@ import {
   CreekManager,
   DeviceStatusType,
   formatGetResponse,
+  CommandTypes,
   GetFailureCallback,
   GetSuccessCallback,
   HealthMeasureType,
@@ -14,12 +15,11 @@ import {
   ProtocolDeviceInfo,
   ProtocolHealthMonitorOperate,
   ProtocolIrCalibrationButtonOperate,
-  ProtocolRingClickMeasureOperate,
   RingHealthType,
   ScanDevice,
   SwitchType,
-  TranDirectionType
 } from 'mylibrary';
+import { CommonUtils } from '../utils/CommonUtils';
 
 export interface GetDetailParam {
   title: string
@@ -44,241 +44,243 @@ export default struct GetDetailPage {
     return `${date.getFullYear()}-${this.pad2(date.getMonth() + 1)}-${this.pad2(date.getDate())}`
   }
 
-  /** 规范化点测健康类型，对齐 Flutter firstWhere(orElse: RING_HEART_RATE) */
-  private normalizeRingHealthType(healthType: RingHealthType): RingHealthType {
-    switch (healthType) {
-      case RingHealthType.RING_HEART_RATE:
-      case RingHealthType.RING_STRESS:
-      case RingHealthType.RING_SPO2:
-      case RingHealthType.RING_HRV:
-      case RingHealthType.RING_RESPIRATORY_RATE:
-      case RingHealthType.AF:
-        return healthType
-      default:
-        return RingHealthType.RING_HEART_RATE
-    }
-  }
 
   /** 按类型调用 CreekManager 中真正的 getXXX 方法 */
   private executeGetCommand(success: GetSuccessCallback, failure: GetFailureCallback): void {
     const startTime: string = `${this.today()}T00:00:00`
     const endTime: string = `${this.today()}T23:59:59`
     switch (this.commandType) {
-      case 'deviceStatus':
+      case CommandTypes.DEVICE_STATUS:
         CreekManager.instance.getDeviceStatus(DeviceStatusType.sport_status, success, failure)
         return
-      case 'deviceInfo':
+      case CommandTypes.DEVICE_INFO:
         CreekManager.instance.getDeviceInfo(success, failure)
         return
-      case 'firmware':
+      case CommandTypes.FIRMWARE:
         CreekManager.instance.getFirmware(success, failure)
         return
-      case 'userInfo':
+      case CommandTypes.USER_INFO:
         CreekManager.instance.getUserInfo(success, failure)
         return
-      case 'time':
+      case CommandTypes.TIME:
         CreekManager.instance.getTime(success, failure)
         return
-      case 'language':
+      case CommandTypes.LANGUAGE:
         CreekManager.instance.getLanguage(success, failure)
         return
-      case 'table':
+      case CommandTypes.TABLE:
         CreekManager.instance.getTable(success, failure)
         return
-      case 'watchDial':
+      case CommandTypes.WATCH_DIAL:
         CreekManager.instance.getWatchDial(success, failure)
         return
-      case 'alarms':
+      case CommandTypes.ALARMS:
         CreekManager.instance.getAlarm(success, failure)
         return
-      case 'disturb':
+      case CommandTypes.DISTURB:
         CreekManager.instance.getDisturb(success, failure)
         return
-      case 'newDisturb':
+      case CommandTypes.NEW_DISTURB:
         CreekManager.instance.getNewDisturb(success, failure)
         return
-      case 'contacts':
+      case CommandTypes.CONTACTS:
         CreekManager.instance.getContacts(success, failure)
         return
-      case 'contactsSos':
+      case CommandTypes.CONTACTS_SOS:
         CreekManager.instance.getSOSContacts(success, failure)
         return
-      case 'call':
+      case CommandTypes.CALL:
         CreekManager.instance.getCall(success, failure)
         return
-      case 'getHealthyMonitor': {
+      case CommandTypes.HEALTHY_MONITOR: {
         const operate = new ProtocolHealthMonitorOperate()
         operate.healthType = HealthType.HEART_RATE
         CreekManager.instance.getHealthyMonitor(operate, success, failure)
         return
       }
-      case 'sleepMonitor':
+      case CommandTypes.SLEEP_MONITOR:
         CreekManager.instance.getSleepMonitor(success, failure)
         return
-      case 'worldClock':
+      case CommandTypes.WORLD_CLOCK:
         CreekManager.instance.getWorldTime(success, failure)
         return
-      case 'stand':
+      case CommandTypes.STAND:
         CreekManager.instance.getStanding(success, failure)
         return
-      case 'focus':
+      case CommandTypes.FOCUS:
         CreekManager.instance.getFocus(success, failure)
         return
-      case 'calendar':
+      case CommandTypes.GESTURE:
+        CreekManager.instance.getGesture(success, failure)
+        return
+      case CommandTypes.CALENDAR:
         CreekManager.instance.getCalendar(success, failure)
         return
-      case 'healthSnapshot':
+      case CommandTypes.HEALTH_SNAPSHOT:
         CreekManager.instance.getHealthSnapshot(1, 20, success, failure)
         return
-      case 'activityData':
+      case CommandTypes.ACTIVITY_DATA:
         CreekManager.instance.getActivityData(startTime, endTime, success, failure)
         return
-      case 'sleepData':
+      case CommandTypes.SLEEP_DATA:
         CreekManager.instance.getSleepData(startTime, endTime, success, failure)
         return
-      case 'heartRateData':
+      case CommandTypes.HEART_RATE_DATA:
         CreekManager.instance.getHeartRateData(startTime, endTime, success, failure)
         return
-      case 'stressData':
+      case CommandTypes.STRESS_DATA:
         CreekManager.instance.getStressData(startTime, endTime, success, failure)
         return
-      case 'spoData':
+      case CommandTypes.SPO_DATA:
         CreekManager.instance.getSpoData(startTime, endTime, success, failure)
         return
-      case 'hrvData':
+      case CommandTypes.HRV_DATA:
         CreekManager.instance.getHrvData(startTime, endTime, success, failure)
         return
-      case 'noiseData':
+      case CommandTypes.NOISE_DATA:
         CreekManager.instance.getNoiseData(startTime, endTime, success, failure)
         return
-      case 'respiratoryData':
+      case CommandTypes.RESPIRATORY_DATA:
         CreekManager.instance.getRespiratoryData(startTime, endTime, success, failure)
         return
-      case 'temperatureData':
+      case CommandTypes.TEMPERATURE_DATA:
         CreekManager.instance.getTemperatureData(startTime, endTime, success, failure)
         return
-      case 'afData':
+      case CommandTypes.AF_DATA:
         CreekManager.instance.getAfData(startTime, endTime, success, failure)
         return
-      case 'afPpgData':
+      case CommandTypes.AF_PPG_DATA:
         CreekManager.instance.getAfPpgData(startTime, endTime, success, failure)
         return
-      case 'sportData':
+      case CommandTypes.SPORT_DATA:
         CreekManager.instance.getSportData(1000, success, failure)
         return
-      case 'sportTimeData':
+      case CommandTypes.SPORT_TIME_DATA:
         CreekManager.instance.getSportTimeData(startTime, endTime, 1000, success, failure)
         return
-      case 'sportDetails':
+      case CommandTypes.SPORT_DETAILS:
         CreekManager.instance.getSportDetails(0, success, failure)
         return
-      case 'musicList':
+      case CommandTypes.MUSIC_LIST:
         CreekManager.instance.getMusicList(1, 20, success, failure)
         return
-      case 'bloodPressure':
+      case CommandTypes.BLOOD_PRESSURE:
         CreekManager.instance.getBloodPressure(1, 20, success, failure)
         return
-      case 'otaUpgradeState':
+      case CommandTypes.OTA_UPGRADE_STATE:
         CreekManager.instance.getOTAUpgradeState('', [], success, failure)
         return
-      case 'previewImage':
+      case CommandTypes.PREVIEW_IMAGE:
         CreekManager.instance.getPreviewImage('default', success, failure)
         return
-      case 'snFirmware':
+      case CommandTypes.SN_FIRMWARE:
         CreekManager.instance.getSNFirmware(new ProtocolDeviceInfo(), success, failure)
         return
-      case 'gpxEncodeUint8List':
+      case CommandTypes.GPX_ENCODE_UINT8_LIST:
         CreekManager.instance.getGPXEncodeUint8List(new Uint8Array(), 0, 0, 0, success, failure)
         return
-      case 'clickHealthMeasure': {
-        const healthType = this.normalizeRingHealthType(RingHealthType.RING_HEART_RATE)
+      case CommandTypes.CLICK_HEALTH_MEASURE: {
+        const healthType = CommonUtils.normalizeRingHealthType(RingHealthType.RING_HEART_RATE)
         CreekManager.instance.getClickHealthMeasure(healthType, success, failure)
         return
       }
-      case 'setClickHealthMeasure': {
-        const operate = new ProtocolRingClickMeasureOperate()
-        operate.tranType = TranDirectionType.APP_TRAN
-        operate.healthType = this.normalizeRingHealthType(RingHealthType.RING_HEART_RATE)
-        operate.measureType = HealthMeasureType.HEALTH_MEASURE_START
-        CreekManager.instance.setClickHealthMeasure(operate, success, failure)
-        return
-      }
-      case 'irCalibrationButton': {
+      case CommandTypes.IR_CALIBRATION_BUTTON: {
         const operate = new ProtocolIrCalibrationButtonOperate()
         operate.operate = OperateType.INQUIRE
         operate.irCalibrationSwitch = SwitchType.SWITCH_ON
         CreekManager.instance.getIrCalibrationButton(operate, success, failure)
         return
       }
-      case 'supportSports':
+      case CommandTypes.SUPPORT_SPORTS:
         CreekManager.instance.getSportType(success, failure)
         return
-      case 'courses':
+      case CommandTypes.COURSES:
         CreekManager.instance.getCourse(success, failure)
         return
-      case 'route':
+      case CommandTypes.ROUTE:
         CreekManager.instance.getGeo(success, failure)
         return
-      case 'screen':
+      case CommandTypes.SCREEN:
         CreekManager.instance.getScreen(success, failure)
         return
-      case 'waterAssistant':
+      case CommandTypes.WATER:
+        CreekManager.instance.getWater(success, failure)
+        return
+      case CommandTypes.WATER_ASSISTANT:
         CreekManager.instance.getAssistantWater(success, failure)
         return
-      case 'appList':
+      case CommandTypes.HYDRATE_ASSISTANT:
+        CreekManager.instance.getHydrateAssistant(success, failure)
+        return
+      case CommandTypes.HYDRATE_ASSISTANT_CONFIG:
+        CreekManager.instance.getHydrateAssistantConfig(success, failure)
+        return
+      case CommandTypes.WATCH_REMINDER_WITCH:
+        CreekManager.instance.getWatchReminderWitch(success, failure)
+        return
+      case CommandTypes.APP_LIST:
         CreekManager.instance.getAppList(success, failure)
         return
-      case 'messageOnOff':
+      case CommandTypes.MESSAGE_ON_OFF:
         CreekManager.instance.getMessageOnOff(success, failure)
         return
-      case 'hotKey':
+      case CommandTypes.MESSAGE_APP:
+        CreekManager.instance.getMessageApp(success, failure)
+        return
+      case CommandTypes.MESSAGE_REPLY:
+        CreekManager.instance.getMessageReply(success, failure)
+        return
+      case CommandTypes.MESSAGE_TYPE:
+        CreekManager.instance.getMessageType(success, failure)
+        return
+      case CommandTypes.HOT_KEY:
         CreekManager.instance.getHotKey(success, failure)
         return
-      case 'card':
+      case CommandTypes.CARD:
         CreekManager.instance.getCard(success, failure)
         return
-      case 'morning':
+      case CommandTypes.MORNING:
         CreekManager.instance.getMorning(success, failure)
         return
-      case 'bindDevice':
+      case CommandTypes.BIND_DEVICE:
         CreekManager.instance.getBindDevice((devices: ScanDevice[]): void => {
           success(devices)
         }, failure)
         return
-      case 'medicineRemind':
+      case CommandTypes.MEDICINE_REMIND:
         CreekManager.instance.getMedicineRemind(success, failure)
         return
-      case 'menstrual':
+      case CommandTypes.MENSTRUAL:
         CreekManager.instance.getMenstrual(success, failure)
         return
-      case 'sportAdjust':
+      case CommandTypes.SPORT_ADJUST:
         CreekManager.instance.getSportAdjust(success, failure)
         return
-      case 'sportIdentification':
+      case CommandTypes.SPORT_IDENTIFICATION:
         CreekManager.instance.getSportIdentification(success, failure)
         return
-      case 'sportSort':
+      case CommandTypes.SPORT_SORT:
         CreekManager.instance.getSportSort(success, failure)
         return
-      case 'sportSub':
+      case CommandTypes.SPORT_SUB:
         CreekManager.instance.getSportSub(success, failure)
         return
-      case 'getDirectionWatch':
+      case CommandTypes.GET_DIRECTION_WATCH:
         CreekManager.instance.getWatchDirection(success, failure)
         return
-      case 'getSensorWatch':
+      case CommandTypes.GET_SENSOR_WATCH:
         CreekManager.instance.getWatchSensor(success, failure)
         return
-      case 'sportRecord':
+      case CommandTypes.SPORT_RECORD:
         CreekManager.instance.getSportRecord(1000, success, failure)
         return
-      case 'hrvUploadStatus':
+      case CommandTypes.HRV_UPLOAD_STATUS:
         CreekManager.instance.getHrvUploadStatus(success, failure)
         return
-      case 'sleepUploadDays':
+      case CommandTypes.SLEEP_UPLOAD_DAYS:
         CreekManager.instance.getSleepUploadDays(success, failure)
         return
-      case 'rawQueryDB':
+      case CommandTypes.RAW_QUERY_DB:
         CreekManager.instance.rawQueryDB(
           "SELECT name FROM sqlite_master WHERE type = 'table'",
           success, failure)

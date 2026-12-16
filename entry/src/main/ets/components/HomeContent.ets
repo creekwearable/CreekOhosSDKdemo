@@ -4,8 +4,10 @@ import { collections } from '@kit.ArkTS';
 import {
   CreekLogger,
   CreekManager,
+  formatGetResponse,
   CalendarItem,
   GetCommandItem,
+  CommandTypes,
   GeobinOperateType,
   HealthType,
   OperateType,
@@ -14,6 +16,7 @@ import {
   MusicStatus,
   ProtocolCalendarOperate,
   ProtocolCallSwitch,
+  ProtocolConnectStatusOperate,
   ProtocolDisturbOperate,
   ProtocolDisturbSwitchOperate,
   ProtocolEmergencyContactsItem,
@@ -38,9 +41,14 @@ import {
   RepeatCalendarTime,
   ScanDevice,
   SwitchType,
-  SyncServerType
+  SyncServerType,
+  ProtocolRingClickMeasureOperate,
+  TranDirectionType,
+  RingHealthType,
+  HealthMeasureType
 } from 'mylibrary';
 import { GetDetailParam } from './GetDetailPage';
+import { CommonUtils } from '../utils/CommonUtils';
 
 interface PageNavParam {
   title: string
@@ -57,11 +65,11 @@ function stringToBytes(text: string): collections.Uint8Array {
 
 /**不需要跳转到二级页面，直接调用方法，调用结果查看日志或者toast */
 const DIRECT_COMMAND_TYPES: string[] = [
-  'setTime', 'bindDevice', 'unbind', 'setWatchDial', 'delWatchDial', 'setLanguage',
+  'setTime', CommandTypes.BIND_DEVICE, 'unbind', 'setWatchDial', 'delWatchDial', 'setLanguage',
   'setDisturb', 'setNewDisturb', 'setContacts', 'setContactsSos', 'setCall', 'setHealthyMonitor', 'setWorldTime',
-  'setStanding',
-  'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
-  'findPhoneWatch'
+  'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
+  'findPhoneWatch', 'setClickHealthMeasure', CommandTypes.BLUETOOTH_STATUS,
+  CommandTypes.FIRMWARE_RECONNECT
 ]
 
 @Component
@@ -73,62 +81,70 @@ export default struct HomeContent {
   private commands: GetCommandItem[] = [
     { title: '手势控制', type: 'GestureControlPage' },
     { title: '小澈后台管理OTA文件', type: 'OtaUpdateServicePage' },
-    { title: '获取设备状态', type: 'deviceStatus' },
+    { title: '获取设备状态', type: CommandTypes.DEVICE_STATUS },
     { title: 'command', type: 'CommandPage' },
-    { title: '获取设备信息', type: 'deviceInfo' },
-    { title: '获取用户信息', type: 'userInfo' },
+    { title: '获取设备信息', type: CommandTypes.DEVICE_INFO },
+    { title: '获取用户信息', type: CommandTypes.USER_INFO },
     { title: '设置用户信息', type: 'UserInfoDataPage' },
-    { title: '查询时间', type: 'time' },
+    { title: '查询时间', type: CommandTypes.TIME },
     { title: '设置时间', type: 'setTime' },
     { title: '上传OTA', type: 'OtaPage' },
     { title: '超级通知', type: 'SuperNotifiPage' },
     { title: '训练负载', type: 'TrainingLoadPage' },
-    { title: '获取喝水助手', type: 'waterAssistant' },
+    { title: '获取喝水助手', type: CommandTypes.WATER_ASSISTANT },
+    { title: '查询喝水提醒', type: CommandTypes.WATER },
+    { title: '查询智能补水', type: CommandTypes.HYDRATE_ASSISTANT },
+    { title: '查询智能补水配置', type: CommandTypes.HYDRATE_ASSISTANT_CONFIG },
     { title: '设置闹钟', type: 'AlarmPage' },
     { title: '有氧适能', type: 'CardioFitnessPage' },
-    { title: '绑定设备', type: 'bindDevice' },
+    { title: '绑定设备', type: CommandTypes.BIND_DEVICE },
     { title: '解绑', type: 'unbind' },
     { title: '同步健康数据', type: 'SyncPage' },
-    { title: '获取表盘', type: 'watchDial' },
+    { title: '获取表盘', type: CommandTypes.WATCH_DIAL },
     { title: '表盘设置', type: 'DialSettingPage' },
-    { title: '获取功能表', type: 'table' },
-    { title: '获取语言', type: 'language' },
+    { title: '获取功能表', type: CommandTypes.TABLE },
+    { title: '获取语言', type: CommandTypes.LANGUAGE },
     { title: '设置语言', type: 'setLanguage' },
-    { title: '获取闹钟', type: 'alarms' },
-    { title: '获取勿扰模式', type: 'disturb' },
+    { title: '获取闹钟', type: CommandTypes.ALARMS },
+    { title: '获取勿扰模式', type: CommandTypes.DISTURB },
     { title: '设置勿扰模式', type: 'setDisturb' },
-    { title: '获取新勿扰模式', type: 'newDisturb' },
+    { title: '获取新勿扰模式', type: CommandTypes.NEW_DISTURB },
     { title: '设置新勿扰模式', type: 'setNewDisturb' },
     { title: '联系人测试页', type: 'ContactPage' },
-    { title: '获取联系人', type: 'contacts' },
+    { title: '获取联系人', type: CommandTypes.CONTACTS },
     { title: '设置联系人', type: 'setContacts' },
-    { title: '获取 SOS 联系人', type: 'contactsSos' },
+    { title: '获取 SOS 联系人', type: CommandTypes.CONTACTS_SOS },
     { title: '设置 SOS 联系人', type: 'setContactsSos' },
     { title: '设置消息', type: 'MessagePage' },
-    { title: '获取通话', type: 'call' },
+    { title: '查询 App 消息提醒', type: CommandTypes.MESSAGE_APP },
+    { title: '查询快捷回复列表', type: CommandTypes.MESSAGE_REPLY },
+    { title: '查询支持的消息类型', type: CommandTypes.MESSAGE_TYPE },
+    { title: '获取通话', type: CommandTypes.CALL },
     { title: '设置通话', type: 'setCall' },
-    { title: '获取健康监测', type: 'getHealthyMonitor' },
+    { title: '获取健康监测', type: CommandTypes.HEALTHY_MONITOR },
     { title: '设置健康监测', type: 'setHealthyMonitor' },
-    { title: '获取世界时钟', type: 'worldClock' },
+    { title: '获取世界时钟', type: CommandTypes.WORLD_CLOCK },
+    { title: '查询戒指提醒开关', type: CommandTypes.WATCH_REMINDER_WITCH },
     { title: '设置世界时钟', type: 'setWorldTime' },
-    { title: '获取久坐提醒', type: 'stand' },
+    { title: '获取久坐提醒', type: CommandTypes.STAND },
     { title: '设置久坐提醒', type: 'setStanding' },
-    { title: '获取专注模式', type: 'focus' },
+    { title: '获取专注模式', type: CommandTypes.FOCUS },
+    { title: '查询手势开关', type: CommandTypes.GESTURE },
     { title: '设置专注模式', type: 'setFocus' },
-    { title: '获取屏幕设置', type: 'screen' },
+    { title: '获取屏幕设置', type: CommandTypes.SCREEN },
     { title: '设置屏幕', type: 'setScreen' },
-    { title: '获取日程', type: 'calendar' },
+    { title: '获取日程', type: CommandTypes.CALENDAR },
     { title: '设置日程', type: 'setCalendar' },
     { title: '设置音乐', type: 'setMusic' },
-    { title: '获取健康快照', type: 'healthSnapshot' },
+    { title: '获取健康快照', type: CommandTypes.HEALTH_SNAPSHOT },
     { title: '设置数据库用户ID', type: 'setDBUser' },
-    { title: '获取活动数据', type: 'activityData' },
-    { title: '获取睡眠数据', type: 'sleepData' },
-    { title: '获取心率数据', type: 'heartRateData' },
-    { title: '获取压力数据', type: 'stressData' },
-    { title: '获取血氧数据', type: 'spoData' },
-    { title: '获取 HRV 数据', type: 'hrvData' },
-    { title: '获取运动数据', type: 'sportData' },
+    { title: '获取活动数据', type: CommandTypes.ACTIVITY_DATA },
+    { title: '获取睡眠数据', type: CommandTypes.SLEEP_DATA },
+    { title: '获取心率数据', type: CommandTypes.HEART_RATE_DATA },
+    { title: '获取压力数据', type: CommandTypes.STRESS_DATA },
+    { title: '获取血氧数据', type: CommandTypes.SPO_DATA },
+    { title: '获取 HRV 数据', type: CommandTypes.HRV_DATA },
+    { title: '获取运动数据', type: CommandTypes.SPORT_DATA },
     { title: '更新上传状态', type: 'updateDBUploadStatus' },
     { title: '拨打电话', type: 'CallPhonePage' },
     { title: '音乐上传', type: 'MusicPage' },
@@ -136,12 +152,12 @@ export default struct HomeContent {
     { title: 'GPX路线', type: 'GeoPage' },
     { title: '运动实况', type: 'SportControlPage' },
     { title: '健康测量', type: 'HealthMeasurePage' },
-    { title: '获取点测健康数据', type: 'clickHealthMeasure' },
+    { title: '获取点测健康数据', type: CommandTypes.CLICK_HEALTH_MEASURE },
     { title: '设置点测健康数据', type: 'setClickHealthMeasure' },
-    { title: '查询支持的运动类型', type: 'supportSports' },
-    { title: '获取课程', type: 'courses' },
+    { title: '查询支持的运动类型', type: CommandTypes.SUPPORT_SPORTS },
+    { title: '获取课程', type: CommandTypes.COURSES },
     { title: '删除课程', type: 'delCourse' },
-    { title: '获取路线', type: 'route' },
+    { title: '获取路线', type: CommandTypes.ROUTE },
     { title: '删除路线', type: 'delGeo' },
     { title: '戒指提醒', type: 'RingReminderPage' },
     { title: 'AI聊天', type: 'AiChatPage' },
@@ -157,19 +173,21 @@ export default struct HomeContent {
     { title: '动态调整运动', type: 'SportAdjustPage' },
     { title: 'AI功能配置', type: 'AiFeatureConfigPage' },
     { title: '健康监测获取和设置', type: 'HealthMonitorOperatePage' },
-    { title: '获取用药提醒', type: 'medicineRemind' },
-    { title: '获取经期设置', type: 'menstrual' },
-    { title: '获取运动调整配置', type: 'sportAdjust' },
-    { title: '获取运动智能识别', type: 'sportIdentification' },
-    { title: '获取运动排序', type: 'sportSort' },
-    { title: '获取运动子项排序', type: 'sportSub' },
-    { title: '获取手表方向', type: 'getDirectionWatch' },
-    { title: '获取手表传感器', type: 'getSensorWatch' },
-    { title: '获取运动记录', type: 'sportRecord' },
-    { title: '查询运动详情', type: 'sportDetails' },
-    { title: '获取HRV上传状态', type: 'hrvUploadStatus' },
-    { title: '获取睡眠上传天数', type: 'sleepUploadDays' },
-    { title: '原始数据库查询', type: 'rawQueryDB' }
+    { title: '获取用药提醒', type: CommandTypes.MEDICINE_REMIND },
+    { title: '获取经期设置', type: CommandTypes.MENSTRUAL },
+    { title: '获取运动调整配置', type: CommandTypes.SPORT_ADJUST },
+    { title: '获取运动智能识别', type: CommandTypes.SPORT_IDENTIFICATION },
+    { title: '获取运动排序', type: CommandTypes.SPORT_SORT },
+    { title: '获取运动子项排序', type: CommandTypes.SPORT_SUB },
+    { title: '获取手表方向', type: CommandTypes.GET_DIRECTION_WATCH },
+    { title: '获取手表传感器', type: CommandTypes.GET_SENSOR_WATCH },
+    { title: '获取运动记录', type: CommandTypes.SPORT_RECORD },
+    { title: '查询运动详情', type: CommandTypes.SPORT_DETAILS },
+    { title: '获取HRV上传状态', type: CommandTypes.HRV_UPLOAD_STATUS },
+    { title: '获取睡眠上传天数', type: CommandTypes.SLEEP_UPLOAD_DAYS },
+    { title: '原始数据库查询', type: CommandTypes.RAW_QUERY_DB },
+    { title: 'bluetoothStatus', type: CommandTypes.BLUETOOTH_STATUS },
+    { title: 'firmwareReconnect', type: CommandTypes.FIRMWARE_RECONNECT }
   ]
 
   /** 打开扫描页 */
@@ -210,7 +228,7 @@ export default struct HomeContent {
           ToastUtil.show('设置时间失败')
         })
         break
-      case 'bindDevice':
+      case CommandTypes.BIND_DEVICE:
         CreekManager.instance.bindDevice((ok: boolean): void => {
           if (ok) {
             ToastUtil.show('绑定设备成功')
@@ -496,6 +514,42 @@ export default struct HomeContent {
           ToastUtil.show('寻找手表失败')
         })
         break
+      }
+      case 'setClickHealthMeasure': {
+        const operate = new ProtocolRingClickMeasureOperate()
+        operate.tranType = TranDirectionType.APP_TRAN
+        operate.healthType = CommonUtils.normalizeRingHealthType(RingHealthType.RING_HEART_RATE)
+        operate.measureType = HealthMeasureType.HEALTH_MEASURE_START
+        CreekManager.instance.setClickHealthMeasure(operate,
+          (result: ProtocolRingClickMeasureOperate): void => {
+            CreekLogger.info('CreekHost', `setClickHealthMeasure success: %{public}s`, result.toJson())
+            ToastUtil.show('点测健康数据成功')
+          }, (code: number, message: string): void => {
+            CreekLogger.error('CreekHost', `setClickHealthMeasure failed: ${code}, %{public}s`, message)
+            ToastUtil.show('点测健康数据失败')
+          })
+        return
+      }
+      case CommandTypes.BLUETOOTH_STATUS:
+        CreekManager.instance.bluetoothStatus((data: Object): void => {
+          CreekLogger.info('CreekHost', `bluetoothStatus success: %{public}s`, formatGetResponse(data))
+          ToastUtil.show('bluetoothStatus 成功')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `bluetoothStatus failed: ${code}, %{public}s`, message)
+          ToastUtil.show('bluetoothStatus 失败')
+        })
+        return
+      case CommandTypes.FIRMWARE_RECONNECT: {
+        const operate = new ProtocolConnectStatusOperate()
+        operate.reconnectOperate = true
+        CreekManager.instance.firmwareReconnect(operate, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `firmwareReconnect success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? 'firmwareReconnect 成功' : 'firmwareReconnect 失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `firmwareReconnect failed: ${code}, %{public}s`, message)
+          ToastUtil.show('firmwareReconnect 失败')
+        })
+        return
       }
       default:
         CreekLogger.info('CreekHost', 'unknown direct command: %{public}s', type)

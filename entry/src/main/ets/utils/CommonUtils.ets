@@ -1,5 +1,6 @@
 import util from '@ohos.util'
 import { collections } from '@kit.ArkTS'
+import { RingHealthType } from 'mylibrary'
 
 export class CommonUtils {
   /** 将字节数格式化为 B/KB/MB/GB/TB */
@@ -29,5 +30,20 @@ export class CommonUtils {
     const decoded: string = new util.TextDecoder().decode(data)
     const zeroIndex: number = decoded.indexOf('\0')
     return (zeroIndex >= 0 ? decoded.substring(0, zeroIndex) : decoded).trim()
+  }
+
+  /** 规范化点测健康类型，对齐 Flutter firstWhere(orElse: RING_HEART_RATE) */
+  static normalizeRingHealthType(healthType: RingHealthType): RingHealthType {
+    switch (healthType) {
+      case RingHealthType.RING_HEART_RATE:
+      case RingHealthType.RING_STRESS:
+      case RingHealthType.RING_SPO2:
+      case RingHealthType.RING_HRV:
+      case RingHealthType.RING_RESPIRATORY_RATE:
+      case RingHealthType.AF:
+        return healthType
+      default:
+        return RingHealthType.RING_HEART_RATE
+    }
   }
 }
