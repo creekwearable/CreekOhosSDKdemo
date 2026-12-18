@@ -47,8 +47,8 @@ export default struct GetDetailPage {
 
   /** 按类型调用 CreekManager 中真正的 getXXX 方法 */
   private executeGetCommand(success: GetSuccessCallback, failure: GetFailureCallback): void {
-    const startTime: string = `${this.today()}T00:00:00`
-    const endTime: string = `${this.today()}T23:59:59`
+    const startTime: string = `2026-12-15T00:00:00`
+    const endTime: string = `2026-12-15T23:59:59`
     switch (this.commandType) {
       case CommandTypes.DEVICE_STATUS:
         CreekManager.instance.getDeviceStatus(DeviceStatusType.sport_status, success, failure)
@@ -276,6 +276,78 @@ export default struct GetDetailPage {
         return
       case CommandTypes.HRV_UPLOAD_STATUS:
         CreekManager.instance.getHrvUploadStatus(success, failure)
+        return
+      case CommandTypes.SPO_UPLOAD_STATUS:
+        CreekManager.instance.getSpoUploadStatus(success, failure)
+        return
+      case CommandTypes.SPORT_UPLOAD_STATUS:
+        CreekManager.instance.getSportUploadStatus(success, failure)
+        return
+      case CommandTypes.ACTIVITY_UPLOAD_STATUS:
+        CreekManager.instance.getActivityUploadStatus(success, failure)
+        return
+      case CommandTypes.HEART_RATE_UPLOAD_STATUS:
+        CreekManager.instance.getHeartRateUploadStatus(success, failure)
+        return
+      case CommandTypes.NOISE_UPLOAD_STATUS:
+        CreekManager.instance.getNoiseUploadStatus(success, failure)
+        return
+      case CommandTypes.STRESS_UPLOAD_STATUS:
+        CreekManager.instance.getStressUploadStatus(success, failure)
+        return
+      case CommandTypes.AF_PPG_UPLOAD_STATUS:
+        CreekManager.instance.getAfPpgUploadStatus(success, failure)
+        return
+      case CommandTypes.AF_UPLOAD_STATUS:
+        CreekManager.instance.getAfUploadStatus(success, failure)
+        return
+      case CommandTypes.RESPIRATORY_UPLOAD_STATUS:
+        CreekManager.instance.getRespiratoryUploadStatus(success, failure)
+        return
+      case CommandTypes.TEMPERATURE_UPLOAD_STATUS:
+        CreekManager.instance.getTemperatureUploadStatus(success, failure)
+        return
+      case CommandTypes.GET_AUTHORIZATION_CODE:
+        CreekManager.instance.getAuthorizationCode(success, failure)
+        return
+      case CommandTypes.GET_CALENDAR_LIST_V2:
+        CreekManager.instance.getCalendarListV2(success, failure)
+        return
+      case CommandTypes.GET_CURRENT_LOCATION_FIRMWARE:
+        CreekManager.instance.getCurrentLocationFirmware(success, failure)
+        return
+      case CommandTypes.GET_EPHEMERIS_UPDATE_TIME:
+        CreekManager.instance.getEphemerisUpdateTime(success, failure)
+        return
+      case CommandTypes.GET_EVENT_TRACKING:
+        CreekManager.instance.getEventTracking(success, failure)
+        return
+      case CommandTypes.GET_FIND_PHONE_WATCH:
+        CreekManager.instance.getFindPhoneWatch(success, failure)
+        return
+      case CommandTypes.GET_OTA_UPGRADE_VERSION:
+        CreekManager.instance.getOTAUpgradeVersion(success, failure)
+        return
+      case CommandTypes.GET_ON_OFF_SUPER_MESSAGE:
+        CreekManager.instance.getOnOffSuperMessage(success, failure)
+        return
+      case CommandTypes.GET_QR_CODE_LIST:
+        CreekManager.instance.getQrCodeList(success, failure)
+        return
+      case CommandTypes.GET_RINGTONE_LIST:
+        CreekManager.instance.getRingtoneList(success, failure)
+        return
+      case CommandTypes.GET_SUPPORT_TYPE_HYDRATE_ASSISTANT:
+        CreekManager.instance.getSupportTypeHydrateAssistant(success, failure)
+        return
+      case CommandTypes.GET_TRAINING_LOAD:
+        CreekManager.instance.getTrainingLoad(success, failure)
+        return
+      case CommandTypes.GET_VOICE:
+        CreekManager.instance.getVoice(success, failure)
+        return
+      case CommandTypes.GET_VOLUME_ADJUST:
+        CreekManager.instance.getVolumeAdjust(success, failure)
         return
       case CommandTypes.SLEEP_UPLOAD_DAYS:
         CreekManager.instance.getSleepUploadDays(success, failure)
