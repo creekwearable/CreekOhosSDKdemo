@@ -50,6 +50,7 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.logVersions()
     CreekLogger.info('CreekHost', 'EntryAbility onCreate')
+    CreekManager.instance.setLogEnabled(true);
     CreekManager.instance.onSdkEvent(this.sdkListener)
     CreekManager.instance.creekRegister(this, (): void => {
       CreekLogger.info('CreekHost', 'channel ready')
