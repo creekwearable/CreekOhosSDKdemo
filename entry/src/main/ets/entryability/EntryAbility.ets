@@ -21,6 +21,8 @@ export default class EntryAbility extends UIAbility {
   private static readonly SPEECH_KEY_MAP: string = '{}'
   /** 默认 AI 语音区域 eastasia 的 rawValue */
   private static readonly DEFAULT_REGION: number = 2
+  /** 控制台日志开关，接入方可按需关闭；文件日志不受影响 */
+  private static readonly LOG_ENABLED: boolean = true
   /** SDK 事件监听回调 */
   private sdkListener: SdkEventListener = (event: SdkEvent): void => {
     if (event.model !== null) {
@@ -46,33 +48,38 @@ export default class EntryAbility extends UIAbility {
     }
   }
 
+  /** 通道就绪后初始化 SDK 与业务配置 */
+  private initSdkAfterChannelReady(): void {
+    CreekLogger.info('CreekHost', 'channel ready')
+    // 先注册 MAC 兜底监听，再让 Flutter SDK 使用缓存 deviceId 自动连接。
+    HarmonyAutoConnectManager.instance.start(this.context)
+    CreekManager.instance.initSDK()
+    CreekManager.instance.phoneBookInit((ok: boolean): void => {
+      CreekLogger.info('CreekHost', `phoneBookInit ${ok}`)
+    }, (code: number, message: string): void => {
+      CreekLogger.error('CreekHost', `phoneBookInit failed: ${code}, %{public}s`, message)
+    })
+    CreekManager.instance.initGlobalConfig(EntryAbility.KEY_ID, EntryAbility.PUBLIC_KEY, 1, 1)
+    CreekManager.instance.aiVoiceConfig(EntryAbility.KEY_ID, EntryAbility.PUBLIC_KEY, EntryAbility.SPEECH_KEY_MAP,
+      EntryAbility.DEFAULT_REGION)
+    CreekManager.instance.setAiVoiceCity('Shanghai')
+    CreekManager.instance.calendarConfig(10, 'CREEK', 0)
+    CreekManager.instance.registerPhoneState((ok: boolean): void => {
+      CreekLogger.info('CreekHost', `registerPhoneState ${ok}`)
+    }, (code: number, message: string): void => {
+      CreekLogger.error('CreekHost', `registerPhoneState failed: ${code}, %{public}s`, message)
+    })
+    CreekManager.instance.checkLogFile()
+  }
+
   /** Ability 创建 */
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    CreekManager.instance.setLogEnabled(EntryAbility.LOG_ENABLED)
     this.logVersions()
     CreekLogger.info('CreekHost', 'EntryAbility onCreate')
-    CreekManager.instance.setLogEnabled(true);
     CreekManager.instance.onSdkEvent(this.sdkListener)
     CreekManager.instance.creekRegister(this, (): void => {
-      CreekLogger.info('CreekHost', 'channel ready')
-      // 先注册 MAC 兜底监听，再让 Flutter SDK 使用缓存 deviceId 自动连接。
-      HarmonyAutoConnectManager.instance.start(this.context)
-      CreekManager.instance.initSDK()
-      CreekManager.instance.phoneBookInit((ok: boolean): void => {
-        CreekLogger.info('CreekHost', `phoneBookInit ${ok}`)
-      }, (code: number, message: string): void => {
-        CreekLogger.error('CreekHost', `phoneBookInit failed: ${code}, %{public}s`, message)
-      })
-      CreekManager.instance.initGlobalConfig(EntryAbility.KEY_ID, EntryAbility.PUBLIC_KEY, 1, 1)
-      CreekManager.instance.aiVoiceConfig(EntryAbility.KEY_ID, EntryAbility.PUBLIC_KEY, EntryAbility.SPEECH_KEY_MAP,
-        EntryAbility.DEFAULT_REGION)
-      CreekManager.instance.setAiVoiceCity('Shanghai')
-      CreekManager.instance.calendarConfig(10, 'CREEK', 0)
-      CreekManager.instance.registerPhoneState((ok: boolean): void => {
-        CreekLogger.info('CreekHost', `registerPhoneState ${ok}`)
-      }, (code: number, message: string): void => {
-        CreekLogger.error('CreekHost', `registerPhoneState failed: ${code}, %{public}s`, message)
-      })
-      CreekManager.instance.checkLogFile()
+      this.initSdkAfterChannelReady()
     })
   }
 
