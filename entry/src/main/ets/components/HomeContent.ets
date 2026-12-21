@@ -85,6 +85,7 @@ export default struct HomeContent {
     { title: '获取设备状态', type: CommandTypes.DEVICE_STATUS },
     { title: 'command', type: 'CommandPage' },
     { title: '获取设备信息', type: CommandTypes.DEVICE_INFO },
+    { title: '获取固件SN', type: CommandTypes.SN_FIRMWARE },
     { title: '获取用户信息', type: CommandTypes.USER_INFO },
     { title: '设置用户信息', type: 'UserInfoDataPage' },
     { title: '查询时间', type: CommandTypes.TIME },

@@ -18,8 +18,10 @@ import {
   RingHealthType,
   ScanDevice,
   SwitchType,
+  ProtocolFunctionTable,
 } from 'mylibrary';
 import { CommonUtils } from '../utils/CommonUtils';
+import { data } from '@kit.TelephonyKit';
 
 export interface GetDetailParam {
   title: string
@@ -47,8 +49,8 @@ export default struct GetDetailPage {
 
   /** 按类型调用 CreekManager 中真正的 getXXX 方法 */
   private executeGetCommand(success: GetSuccessCallback<Object>, failure: GetFailureCallback): void {
-    const startTime: string = `2026-12-15T00:00:00`
-    const endTime: string = `2026-12-15T23:59:59`
+    const startTime: string = `${this.today()}T00:00:00`
+    const endTime: string = `${this.today()}T23:59:59`
     switch (this.commandType) {
       case CommandTypes.DEVICE_STATUS:
         CreekManager.instance.getDeviceStatus(DeviceStatusType.sport_status, success, failure)
@@ -174,7 +176,9 @@ export default struct GetDetailPage {
         CreekManager.instance.getPreviewImage('default', success, failure)
         return
       case CommandTypes.SN_FIRMWARE:
-        CreekManager.instance.getSNFirmware(new ProtocolDeviceInfo(), success, failure)
+        CreekManager.instance.getFirmware((deviceInfo: ProtocolDeviceInfo): void => {
+          CreekManager.instance.getSNFirmware(deviceInfo, success, failure)
+        }, failure)
         return
       case CommandTypes.GPX_ENCODE_UINT8_LIST:
         CreekManager.instance.getGPXEncodeUint8List(new Uint8Array(), 0, 0, 0, success, failure)
