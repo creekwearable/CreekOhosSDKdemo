@@ -169,7 +169,7 @@ export default struct HomeContent {
     { title: '视频表盘', type: 'VideoDialPage' },
     { title: '寻找手表', type: 'findPhoneWatch' },
     { title: '实时心率监听', type: 'HealthRealtimePage' },
-    { title: '日程V2', type: 'CalendarPage' },
+    { title: '日程测试', type: 'CalendarPage' },
     { title: '铃声上传', type: 'RingtonePage' },
     { title: '自定义专注模式', type: 'CustomFocusModePage' },
     { title: '动态调整运动', type: 'SportAdjustPage' },

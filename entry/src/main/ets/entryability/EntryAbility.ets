@@ -5,7 +5,7 @@ import window from '@ohos.window';
 import bundleManager from '@ohos.bundle.bundleManager';
 import buffer from '@ohos.buffer';
 import {
-  CreekLogger,
+  AzureRegionType, CreekLogger,
   CreekManager,
   HarmonyAutoConnectManager,
   SdkEvent,
@@ -20,7 +20,7 @@ export default class EntryAbility extends UIAbility {
   /** 示例-AI 语音区域密钥，上线前请联系小澈更换正式key */
   private static readonly SPEECH_KEY_MAP: string = '{}'
   /** 默认 AI 语音区域 eastasia 的 rawValue */
-  private static readonly DEFAULT_REGION: number = 2
+  private static readonly DEFAULT_REGION: number = AzureRegionType.EASTASIA
   /** 控制台日志开关，接入方可按需关闭；文件日志不受影响 */
   private static readonly LOG_ENABLED: boolean = true
   /** SDK 事件监听回调 */
@@ -62,6 +62,7 @@ export default class EntryAbility extends UIAbility {
     CreekManager.instance.initGlobalConfig(EntryAbility.KEY_ID, EntryAbility.PUBLIC_KEY, 1, 1)
     CreekManager.instance.aiVoiceConfig(EntryAbility.KEY_ID, EntryAbility.PUBLIC_KEY, EntryAbility.SPEECH_KEY_MAP,
       EntryAbility.DEFAULT_REGION)
+    CreekManager.instance.setAiVoiceCountry('CN')
     CreekManager.instance.setAiVoiceCity('Shanghai')
     CreekManager.instance.calendarConfig(10, 'CREEK', 0)
     CreekManager.instance.registerPhoneState((ok: boolean): void => {

@@ -31,6 +31,10 @@
     {
       "name": "sms_permission_reason",
       "value": "用于同步短信功能状态到手表"
+    },
+    {
+      "name": "permission_calendar_reason",
+      "value": "用于读取系统日程并同步到手表"
     }
   ]
 }
