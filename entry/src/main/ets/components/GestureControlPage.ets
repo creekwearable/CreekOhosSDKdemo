@@ -37,11 +37,10 @@ export default struct GestureControlPage {
   /** 查询手势控制配置 */
   private queryGesture(): void {
     LoadingUtil.show(8000, '查询手势配置...')
-    CreekManager.instance.getGesture((data: Object): void => {
+    CreekManager.instance.getGesture((reply: ProtocolGestureControlInquireReply): void => {
       LoadingUtil.hide()
-      this.queryResult = formatGetResponse(data)
+      this.queryResult = formatGetResponse(reply)
       try {
-        const reply = data as ProtocolGestureControlInquireReply
         if (reply.gestureSwitch.length > 0) {
           const item = reply.gestureSwitch[0]
           this.gestureSwitchFlag = item.switchFlag === SwitchType.SWITCH_ON

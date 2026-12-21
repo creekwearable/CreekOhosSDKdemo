@@ -46,7 +46,7 @@ export default struct GetDetailPage {
 
 
   /** 按类型调用 CreekManager 中真正的 getXXX 方法 */
-  private executeGetCommand(success: GetSuccessCallback, failure: GetFailureCallback): void {
+  private executeGetCommand(success: GetSuccessCallback<Object>, failure: GetFailureCallback): void {
     const startTime: string = `2026-12-15T00:00:00`
     const endTime: string = `2026-12-15T23:59:59`
     switch (this.commandType) {

@@ -58,7 +58,7 @@ export default struct DialListPage {
       return
     }
 
-    CreekManager.instance.getDeviceInfo((data: Object): void => {
+    CreekManager.instance.getDeviceInfo((data: ProtocolDeviceInfo): void => {
       this.parseDeviceInfo(data)
       this.deviceInfoLoaded = true
     }, (code: number, message: string): void => {
@@ -69,9 +69,8 @@ export default struct DialListPage {
     })
   }
 
-  private parseDeviceInfo(data: Object): void {
+  private parseDeviceInfo(info: ProtocolDeviceInfo): void {
     try {
-      const info: ProtocolDeviceInfo = data as ProtocolDeviceInfo
       this.deviceInfo = info
       if (info.devType === DEV_TYPE_RING) {
         this.isRingDevice = true

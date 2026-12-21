@@ -16,6 +16,7 @@ import {
   MusicStatus,
   ProtocolCalendarOperate,
   ProtocolCallSwitch,
+  ProtocolConnectStatusInquireReply,
   ProtocolConnectStatusOperate,
   ProtocolDisturbOperate,
   ProtocolDisturbSwitchOperate,
@@ -98,6 +99,7 @@ export default struct HomeContent {
     { title: '设置闹钟', type: 'AlarmPage' },
     { title: '有氧适能', type: 'CardioFitnessPage' },
     { title: '绑定设备', type: CommandTypes.BIND_DEVICE },
+    { title: '验证码绑定', type: 'PairingCodeBindPage' },
     { title: '解绑', type: 'unbind' },
     { title: '同步健康数据', type: 'SyncPage' },
     { title: '获取表盘', type: CommandTypes.WATCH_DIAL },
@@ -555,7 +557,7 @@ export default struct HomeContent {
         return
       }
       case CommandTypes.BLUETOOTH_STATUS:
-        CreekManager.instance.bluetoothStatus((data: Object): void => {
+        CreekManager.instance.bluetoothStatus((data: ProtocolConnectStatusInquireReply): void => {
           CreekLogger.info('CreekHost', `bluetoothStatus success: %{public}s`, formatGetResponse(data))
           ToastUtil.show('bluetoothStatus 成功')
         }, (code: number, message: string): void => {

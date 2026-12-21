@@ -216,8 +216,7 @@ export default struct DialCustomerPage {
     }
     this.installing = true
     this.statusText = '正在编码表盘...'
-    CreekManager.instance.encodeDial((data: Object): void => {
-      const bytes: Uint8Array = data as Uint8Array
+    CreekManager.instance.encodeDial((bytes: Uint8Array): void => {
       this.statusText = `编码完成，共 ${bytes.length} 字节，开始上传`
       CreekManager.instance.uploadFile(`${this.title}.bin`, bytes,
         (ok: boolean): void => {

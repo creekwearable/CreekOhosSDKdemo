@@ -42,6 +42,7 @@ import DialSettingPage from '../components/DialSettingPage';
 import DialCustomerPage, { DialCustomerParam } from '../components/DialCustomerPage';
 import deviceInfo from '@ohos.deviceInfo';
 import GestureControlPage from '../components/GestureControlPage';
+import PairingCodeBindPage from '../components/PairingCodeBindPage';
 import HomeContent from '../components/HomeContent';
 import SettingsContent from '../components/SettingsContent';
 
@@ -231,6 +232,8 @@ struct Index {
         })
       } else if (name === 'GestureControlPage') {
         GestureControlPage()
+      } else if (name === 'PairingCodeBindPage') {
+        PairingCodeBindPage()
       } else if (name === 'ScanPage') {
         ScanPage({ controller: $scanController })
       } else if (name === 'DeviceManagementPage') {

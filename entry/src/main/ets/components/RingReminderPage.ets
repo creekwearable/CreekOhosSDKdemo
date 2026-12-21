@@ -6,9 +6,12 @@ import {
   HealthType,
   MotionRecognitionListenEventModel,
   OperateType,
+  ProtocolHealthMonitorInquireReply,
   ProtocolHealthMonitorOperate,
+  ProtocolIrCalibrationButtonInquireReply,
   ProtocolIrCalibrationButtonOperate,
   ProtocolRemindMarkSwitchOperate,
+  ProtocolRemindSwitchInquireReply,
   ProtocolRingRemindMarkOperate,
   RingAlarmVibrateListenEventModel,
   RingGoalStatus,
@@ -242,7 +245,7 @@ export default struct RingReminderPage {
     operate.operate = OperateType.INQUIRE
     operate.healthType = HealthType.ATRIAL_FIBRILLATION
     operate.defaultMode = HealthMonitorMode.AUTO
-    CreekManager.instance.getHealthyMonitor(operate, (data: Object): void => {
+    CreekManager.instance.getHealthyMonitor(operate, (data: ProtocolHealthMonitorInquireReply): void => {
       const text: string = formatGetResponse(data)
       this.afMonitorOn = this.fieldValue(text, 'defaultMode') === 'AUTO'
     }, (code: number, message: string): void => {
@@ -254,7 +257,7 @@ export default struct RingReminderPage {
   private queryIrCalibration(): void {
     const operate = new ProtocolIrCalibrationButtonOperate()
     operate.operate = OperateType.INQUIRE
-    CreekManager.instance.getIrCalibrationButton(operate, (data: Object): void => {
+    CreekManager.instance.getIrCalibrationButton(operate, (data: ProtocolIrCalibrationButtonInquireReply): void => {
       const text: string = formatGetResponse(data)
       this.irCalibrationSwitchOn = this.switchOn(text, 'irCalibrationSwitch')
     }, (code: number, message: string): void => {
@@ -266,7 +269,7 @@ export default struct RingReminderPage {
   private queryReminderSwitch(): void {
     this.querying = true
     this.statusText = '正在查询设备开关状态...'
-    CreekManager.instance.getWatchReminderWitch((data: Object): void => {
+    CreekManager.instance.getWatchReminderWitch((data: ProtocolRemindSwitchInquireReply): void => {
       const text: string = formatGetResponse(data)
       this.querying = false
       this.replyText = text

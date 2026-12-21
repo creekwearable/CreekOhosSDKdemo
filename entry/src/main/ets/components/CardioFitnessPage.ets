@@ -93,8 +93,7 @@ export default struct CardioFitnessPage {
       return
     }
     this.loading = true
-    CreekManager.instance.getCardioFitness((data: Object): void => {
-      const reply = data as ProtocolCardioFitnessInquireReply
+    CreekManager.instance.getCardioFitness((reply: ProtocolCardioFitnessInquireReply): void => {
       this.loading = false
       this.hasData = true
 

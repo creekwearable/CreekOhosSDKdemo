@@ -120,8 +120,8 @@ export default struct VideoDialPage {
       this.applyDeviceInfo(cached)
       return
     }
-    CreekManager.instance.getDeviceInfo((data: Object): void => {
-      this.applyDeviceInfo(data as ProtocolDeviceInfo)
+    CreekManager.instance.getDeviceInfo((deviceInfo: ProtocolDeviceInfo): void => {
+      this.applyDeviceInfo(deviceInfo)
     }, (code: number, message: string): void => {
       this.statusText = `获取设备信息失败(${code}): ${message}`
       ToastUtil.show('获取设备信息失败')
@@ -380,8 +380,7 @@ export default struct VideoDialPage {
 
       CreekManager.instance.setVideoDial(sourcePath, 0, seconds,
         crop.width, crop.height, crop.x, crop.y,
-        (data: Object): void => {
-          const videoPath: string = data as string
+        (videoPath: string): void => {
           const model: CreekVideoDialParseModel | null = this.model
           if (model !== null) {
             model.videoPath = videoPath
@@ -495,8 +494,7 @@ export default struct VideoDialPage {
     }
     this.installing = true
     this.statusText = '正在编码视频表盘...'
-    CreekManager.instance.encodeVideoDial((data: Object): void => {
-      const bytes: Uint8Array = data as Uint8Array
+    CreekManager.instance.encodeVideoDial((bytes: Uint8Array): void => {
       this.statusText = `编码完成，共 ${bytes.length} 字节，开始上传`
       CreekManager.instance.uploadFile('video.bin', bytes,
         (ok: boolean): void => {

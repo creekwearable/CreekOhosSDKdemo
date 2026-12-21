@@ -61,8 +61,7 @@ export default struct DialSettingPage {
 
   /** 查询手表中的表盘列表 */
   private loadDials(): void {
-    CreekManager.instance.getWatchDial((data: Object): void => {
-      const reply = data as ProtocolWatchDialPlateInquireReply
+    CreekManager.instance.getWatchDial((reply: ProtocolWatchDialPlateInquireReply): void => {
       const currentName: string = CommonUtils.protoBytesToString(reply.nowShowPlateName)
       const items: DialSettingItem[] = []
       for (let i: number = 0; i < reply.listItem.length; i++) {

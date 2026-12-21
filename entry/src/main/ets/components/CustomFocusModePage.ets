@@ -1,7 +1,12 @@
 import { ColorUtils } from '../utils/ColorUtils'
 import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
-import { CreekLogger, CreekManager, ProtocolCustomFocusModeItem } from 'mylibrary'
+import {
+  CreekLogger,
+  CreekManager,
+  ProtocolCustomFocusModeInquireReply,
+  ProtocolCustomFocusModeItem
+} from 'mylibrary'
 import { CustomFocusStore } from './CustomFocusModeEditPage'
 
 @Component
@@ -24,8 +29,7 @@ export default struct CustomFocusModePage {
     }
     this.loading = true
     this.statusText = '正在查询自定义专注模式...'
-    CreekManager.instance.getCustomFocusMode((data: Object): void => {
-      const reply = data as ProtocolCustomFocusModeInquireReplyCompat
+    CreekManager.instance.getCustomFocusMode((reply: ProtocolCustomFocusModeInquireReply): void => {
       this.defaultId = reply.defaultFocusModeId
       CustomFocusStore.defaultFocusModeId = reply.defaultFocusModeId
       const items: ProtocolCustomFocusModeItem[] = []
@@ -195,9 +199,4 @@ export default struct CustomFocusModePage {
     .padding(16)
     .backgroundColor(ColorUtils.PAGE_BACKGROUND)
   }
-}
-
-interface ProtocolCustomFocusModeInquireReplyCompat {
-  defaultFocusModeId: bigint
-  items: ProtocolCustomFocusModeItem[]
 }

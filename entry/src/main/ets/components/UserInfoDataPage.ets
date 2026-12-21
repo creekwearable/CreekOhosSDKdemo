@@ -198,7 +198,7 @@ export default struct UserInfoDataPage {
         this.toast('获取用户信息超时')
       }
     }, 5000)
-    CreekManager.instance.getUserInfo((data: Object): void => {
+    CreekManager.instance.getUserInfo((data: ProtocolUserInfoOperate): void => {
       if (finished) {
         return
       }
@@ -207,7 +207,7 @@ export default struct UserInfoDataPage {
       LoadingUtil.hide()
       this.reply = formatGetResponse(data)
       try {
-        this.applyModel(data as ProtocolUserInfoOperate)
+        this.applyModel(data)
       } catch (error) {
         CreekLogger.error('UserInfoDataPage', `apply reply failed: %{public}s`, `${error}`)
         this.toast('用户信息回显失败')

@@ -22,13 +22,12 @@ export default struct OtaUpdateServicePage {
     this.checking = true
     this.statusText = '检查更新中...'
     this.queryResult = '正在检查固件更新...'
-    CreekManager.instance.queryFirmwareUpdate('en', (data: Object): void => {
+    CreekManager.instance.queryFirmwareUpdate('en', (model: FirmwareUpdateResponse): void => {
       this.checking = false
-      this.queryResult = formatGetResponse(data)
+      this.queryResult = formatGetResponse(model)
       try {
-        const reply = data as FirmwareUpdateResponse
-        const updateData = reply.data
-        if (reply.code === 200 && updateData !== undefined && updateData.firmwareUrl.length > 0) {
+        const updateData = model.data
+        if (model.code === 200 && updateData !== undefined && updateData.firmwareUrl.length > 0) {
           this.hasUpdate = true
           this.firmwareVersion = updateData.firmwareVersion
           this.firmwareUrl = updateData.firmwareUrl

@@ -100,8 +100,8 @@ export default struct PhotoDialPage {
       this.applyDeviceInfo(cached)
       return
     }
-    CreekManager.instance.getDeviceInfo((data: Object): void => {
-      this.applyDeviceInfo(data as ProtocolDeviceInfo)
+    CreekManager.instance.getDeviceInfo((deviceInfo: ProtocolDeviceInfo): void => {
+      this.applyDeviceInfo(deviceInfo)
     }, (code: number, message: string): void => {
       this.statusText = `获取设备信息失败(${code}): ${message}`
       ToastUtil.show('获取设备信息失败')
@@ -328,8 +328,7 @@ export default struct PhotoDialPage {
     }
     this.installing = true
     this.statusText = '正在编码照片表盘...'
-    CreekManager.instance.encodePhotoDial((data: Object): void => {
-      const bytes: Uint8Array = data as Uint8Array
+    CreekManager.instance.encodePhotoDial((bytes: Uint8Array): void => {
       this.statusText = `编码完成，共 ${bytes.length} 字节，开始上传`
       CreekManager.instance.uploadFile('photo.bin', bytes,
         (ok: boolean): void => {

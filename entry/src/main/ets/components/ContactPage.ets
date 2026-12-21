@@ -4,8 +4,10 @@ import {
   CreekManager,
   formatGetResponse,
   OperateType,
+  ProtocolEmergencyContactsInquireReply,
   ProtocolEmergencyContactsItem,
   ProtocolEmergencyContactsOperate,
+  ProtocolFrequentContactsInquireReply,
   ProtocolFrequentContactsItem,
   ProtocolFrequentContactsOperate
 } from 'mylibrary'
@@ -147,7 +149,7 @@ export default struct ContactPage {
   private loadContacts(): void {
     LoadingUtil.show(8000, `读取${this.modeName()}...`)
     if (this.isSos()) {
-      CreekManager.instance.getSOSContacts((data: Object): void => {
+      CreekManager.instance.getSOSContacts((data: ProtocolEmergencyContactsInquireReply): void => {
         LoadingUtil.hide()
         this.resultText = formatGetResponse(data)
       }, (code: number, message: string): void => {
@@ -156,7 +158,7 @@ export default struct ContactPage {
         ToastUtil.failure('读取 SOS 联系人失败')
       })
     } else {
-      CreekManager.instance.getContacts((data: Object): void => {
+      CreekManager.instance.getContacts((data: ProtocolFrequentContactsInquireReply): void => {
         LoadingUtil.hide()
         this.resultText = formatGetResponse(data)
       }, (code: number, message: string): void => {

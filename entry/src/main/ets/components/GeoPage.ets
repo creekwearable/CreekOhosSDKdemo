@@ -90,8 +90,7 @@ export default struct GeoPage {
     this.statusText = '正在编码路线...'
 
     CreekManager.instance.getGPXEncodeUint8List(this.gpxBytes, GEO_ID, SPORT_TYPE, DISTANCE,
-      (data: Object): void => {
-        const encoded = data as Uint8Array
+      (encoded: Uint8Array): void => {
         if (encoded.length === 0) {
           this.uploading = false
           this.statusText = 'GPX 编码失败'

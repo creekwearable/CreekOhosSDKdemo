@@ -212,10 +212,10 @@ export default struct HealthMonitorOperatePage {
     operate.operate = OperateType.INQUIRE
     operate.healthType = this.selectedHealthType
     LoadingUtil.show(8000, '查询健康监测配置...')
-    CreekManager.instance.getHealthyMonitor(operate, (data: Object): void => {
+    CreekManager.instance.getHealthyMonitor(operate, (reply: ProtocolHealthMonitorInquireReply): void => {
       LoadingUtil.hide()
-      this.rawReply = formatGetResponse(data)
-      this.applyQueryResult(data as ProtocolHealthMonitorInquireReply)
+      this.rawReply = formatGetResponse(reply)
+      this.applyQueryResult(reply)
       ToastUtil.success('查询成功')
     }, (code: number, message: string): void => {
       LoadingUtil.hide()
