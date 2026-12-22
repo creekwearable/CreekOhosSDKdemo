@@ -18,10 +18,9 @@ import {
   RingHealthType,
   ScanDevice,
   SwitchType,
-  ProtocolFunctionTable,
+  ProtocolDeviceTimeInquireReply,
 } from 'mylibrary';
 import { CommonUtils } from '../utils/CommonUtils';
-import { data } from '@kit.TelephonyKit';
 
 export interface GetDetailParam {
   title: string

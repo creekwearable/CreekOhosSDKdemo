@@ -32,6 +32,9 @@ import {
   ProtocolHealthMonitorAutoAdjust,
   ProtocolHealthMonitorOperate,
   ProtocolLanguageOperate,
+  ProtocolMenstrualPeriodSet,
+  ProtocolMenstrualRecord,
+  ProtocolMenstruationOperate,
   ProtocolMusicControlOperate,
   ProtocolScreenBrightnessOperate,
   ProtocolStandingRemindOperate,
@@ -69,7 +72,7 @@ const DIRECT_COMMAND_TYPES: string[] = [
   'setTime', CommandTypes.BIND_DEVICE, 'unbind', 'setWatchDial', 'delWatchDial', 'setLanguage',
   'setDisturb', 'setNewDisturb', 'setContacts', 'setContactsSos', 'setCall', 'setHealthyMonitor', 'setWorldTime',
   'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
-  'findPhoneWatch', 'setClickHealthMeasure', CommandTypes.BLUETOOTH_STATUS,
+  'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', CommandTypes.BLUETOOTH_STATUS,
   CommandTypes.FIRMWARE_RECONNECT
 ]
 
@@ -178,6 +181,7 @@ export default struct HomeContent {
     { title: '健康监测获取和设置', type: 'HealthMonitorOperatePage' },
     { title: '获取用药提醒', type: CommandTypes.MEDICINE_REMIND },
     { title: '获取经期设置', type: CommandTypes.MENSTRUAL },
+    { title: '设置经期', type: 'setMenstrual' },
     { title: '获取运动调整配置', type: CommandTypes.SPORT_ADJUST },
     { title: '获取运动智能识别', type: CommandTypes.SPORT_IDENTIFICATION },
     { title: '获取运动排序', type: CommandTypes.SPORT_SORT },
@@ -555,6 +559,38 @@ export default struct HomeContent {
             CreekLogger.error('CreekHost', `setClickHealthMeasure failed: ${code}, %{public}s`, message)
             ToastUtil.show('点测健康数据失败')
           })
+        return
+      }
+      case 'setMenstrual': {
+        const operate = new ProtocolMenstruationOperate()
+        operate.operate = OperateType.SET
+        operate.reminderSwitch = true
+
+        const periodSet = new ProtocolMenstrualPeriodSet()
+        periodSet.switchFlag = true
+        periodSet.periodLength = 7
+        periodSet.cycleLength = 28
+        periodSet.lastYear = 2026
+        periodSet.lastMonth = 12
+        periodSet.lastDay = 22
+        operate.periodSet = periodSet
+
+        const record = new ProtocolMenstrualRecord()
+        record.year = 2026
+        record.month = 12
+        record.day = 22
+        record.log = 2
+        record.operateUtcTime = Math.floor(Date.now() / 1000)
+        operate.record.push(record)
+
+        operate.setUtcTime = Math.floor(Date.now() / 1000)
+        CreekManager.instance.setMenstrual(operate, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setMenstrual success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置经期成功' : '设置经期失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setMenstrual failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置经期失败')
+        })
         return
       }
       case CommandTypes.BLUETOOTH_STATUS:

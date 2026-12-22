@@ -176,7 +176,8 @@ export default struct AlarmPage {
     if (index < 0 || index >= list.length) {
       return
     }
-    list[index].switchFlag = false
+    // 删除闹钟时只提交保留项，被删除的 alarmItem 不能放进 operate.alarmItem
+    list.splice(index, 1)
     this.submitAlarms(list, '闹钟已删除')
   }
 
