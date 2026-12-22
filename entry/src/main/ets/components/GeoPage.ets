@@ -2,6 +2,7 @@ import common from '@ohos.app.ability.common'
 import fileIo from '@ohos.file.fs'
 import picker from '@ohos.file.picker'
 import { ColorUtils } from '../utils/ColorUtils'
+import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import GeoTrackPreviewPage, { GeoTrackStore } from './GeoTrackPreviewPage'
 import { CreekLogger, CreekManager } from 'mylibrary'
@@ -113,9 +114,10 @@ export default struct GeoPage {
             }
           }, (code: number, message: string): void => {
             this.uploading = false
-            this.statusText = `上传失败(${code}): ${message}`
-            CreekLogger.error('GeoPage', `upload geo failed: ${code}, %{public}s`, message)
-            ToastUtil.show('上传失败')
+            const detail: string = message.trim().length > 0 ? message : CommonUtils.uploadErrorMessage(code)
+            this.statusText = `上传失败(${code}): ${detail}`
+            CreekLogger.error('GeoPage', `upload geo failed: ${code}, %{public}s`, detail)
+            ToastUtil.show(`上传失败: ${detail}`)
           }, (progress: number): void => {
             this.progress = progress
           })

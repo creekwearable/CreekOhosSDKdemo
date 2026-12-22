@@ -270,11 +270,11 @@ struct InfoLineView {
 
 @Component
 export default struct SportControlPage {
-  @State private sportTypes: number[] = []
-  @State private selectedSportType: number = 0
+  @State private sportTypes: SportType[] = []
+  @State private selectedSportType: SportType = SportType.ORUN
   @State private selectedActionType: number = ActionType.ACTION_NULL
   @State private control: ProtocolExerciseControlOperate | null = null
-  @State private controlSportType: number = 0
+  @State private controlSportType: SportType = SportType.ORUN
   @State private controlType: number = 0
   @State private controlActionType: number = 0
   @State private controlTranType: number = 0
@@ -352,6 +352,8 @@ export default struct SportControlPage {
       }
     }
     if (data !== null) {
+      CreekLogger.info('SportControlPage',
+        `live data sport=${data.sportType}, state=${data.controlType}, tran=${data.tranType}`)
       this.liveData = data
       this.restoreControlFromLive(data)
       const next = SportLiveViewState.from(data)
@@ -379,15 +381,14 @@ export default struct SportControlPage {
       }
     }
     if (data !== null) {
+      CreekLogger.info('SportControlPage',
+        `live control sport=${data.sportType}, state=${data.controlType}, tran=${data.tranType}`)
       this.applyControl(data)
       this.lastUpdate = this.now()
     }
   }
 
-  private selectSportType(value: number): void {
-    if (value <= 0) {
-      return
-    }
+  private selectSportType(value: SportType): void {
     if (this.sportTypes.indexOf(value) < 0) {
       return
     }
@@ -403,21 +404,19 @@ export default struct SportControlPage {
       liveState === ExerciseControlType.CONTROL_START) {
       return
     }
-    this.controlSportType = data.sportType
+    this.controlSportType = data.sportType as SportType
     this.controlType = liveState
     this.controlTranType = data.tranType
     this.controlVersion++
-    this.selectSportType(data.sportType)
   }
 
   private applyControl(data: ProtocolExerciseControlOperate): void {
     this.control = data
-    this.controlSportType = data.sportType
+    this.controlSportType = data.sportType as SportType
     this.controlType = data.controlType
     this.controlActionType = data.actionType
     this.controlTranType = data.tranType
     this.controlVersion++
-    this.selectSportType(data.sportType)
     CreekLogger.info('SportControlPage',
       `control sport=${this.controlSportType}, state=${this.controlType}, action=${this.controlActionType}`)
   }
@@ -448,12 +447,12 @@ export default struct SportControlPage {
     CreekManager.instance.onSdkEvent(this.sdkListener)
     CreekManager.instance.getSupportSportTypes((types: number[]): void => {
       if (types.length > 0) {
-        this.sportTypes = types
-        const current: number = this.controlVersion > 0 ? this.controlSportType : this.selectedSportType
-        if (current > 0) {
+        this.sportTypes = types.map((value: number): SportType => value as SportType)
+        const current: SportType = this.controlVersion > 0 ? this.controlSportType : this.selectedSportType
+        if (this.sportTypes.indexOf(current) >= 0) {
           this.selectSportType(current)
-        } else if (types.indexOf(this.selectedSportType) < 0) {
-          this.selectedSportType = types[0]
+        } else if (this.sportTypes.indexOf(this.selectedSportType) < 0) {
+          this.selectedSportType = this.sportTypes[0]
         }
       }
     }, (code: number, message: string): void => {
@@ -510,13 +509,7 @@ export default struct SportControlPage {
     }
   }
 
-  private sportTypeName(value: number): string {
-    const entries = Object.entries(SportType)
-    for (const entry of entries) {
-      if (Number(entry[0]) === value && typeof entry[1] === 'string') {
-        return `${entry[1]}`
-      }
-    }
+  private sportTypeName(value: SportType): string {
     switch (value) {
       case SportType.ORUN: return 'ORUN 户外跑'
       case SportType.IRUN: return 'IRUN 室内跑'
@@ -525,6 +518,8 @@ export default struct SportControlPage {
       case SportType.HIKING: return 'HIKING 徒步'
       case SportType.OCYCLE: return 'OCYCLE 户外骑行'
       case SportType.ICYCLE: return 'ICYCLE 室内骑行'
+      case SportType.CRICKET: return 'CRICKET 板球'
+      case SportType.FOOTBALL: return 'FOOTBALL 足球'
       case SportType.PSWIM: return 'PSWIM 泳池游泳'
       case SportType.OSWIM: return 'OSWIM 公开水域'
       case SportType.YOGA: return 'YOGA 瑜伽'
@@ -537,13 +532,152 @@ export default struct SportControlPage {
       case SportType.TSTRAINING: return 'TSTRAINING 综合训练'
       case SportType.FSTRAINING: return 'FSTRAINING 功能训练'
       case SportType.HIIT: return 'HIIT 高强度间歇'
+      case SportType.COOLDOWN: return 'COOLDOWN 放松'
       case SportType.WORKOUT: return 'WORKOUT 锻炼'
       case SportType.FITNESS: return 'FITNESS 健身'
+      case SportType.TRAIL_RUNNING: return 'TRAIL_RUNNING 越野跑'
+      case SportType.TREADMILL: return 'TREADMILL 跑步机'
+      case SportType.AEROBICS: return 'AEROBICS 有氧运动'
+      case SportType.SIT_UP: return 'SIT_UP 仰卧起坐'
+      case SportType.PLANK: return 'PLANK 平板支撑'
+      case SportType.JUMPING_JACK: return 'JUMPING_JACK 开合跳'
+      case SportType.CHIN_UP: return 'CHIN_UP 引体向上'
+      case SportType.PUSH_UP: return 'PUSH_UP 俯卧撑'
+      case SportType.DEEP_SQUAT: return 'DEEP_SQUAT 深蹲'
+      case SportType.HIGH_KNEE_LIFT: return 'HIGH_KNEE_LIFT 高抬腿'
+      case SportType.DUMBBELL: return 'DUMBBELL 哑铃'
+      case SportType.BARBELL: return 'BARBELL 杠铃'
+      case SportType.BOXING: return 'BOXING 拳击'
+      case SportType.KICKBOXING: return 'KICKBOXING 踢拳'
+      case SportType.HORIZONTAL_BAR: return 'HORIZONTAL_BAR 单杠'
+      case SportType.PARALLEL_BARS: return 'PARALLEL_BARS 双杠'
+      case SportType.WALKING_MACHINE: return 'WALKING_MACHINE 健走机'
+      case SportType.SUMMIT_TRAINERS: return 'SUMMIT_TRAINERS 登山机'
+      case SportType.BOWLING: return 'BOWLING 保龄球'
       case SportType.TENNIS: return 'TENNIS 网球'
       case SportType.TABLE_TENNIS: return 'TABLE_TENNIS 乒乓球'
+      case SportType.GOLF: return 'GOLF 高尔夫'
+      case SportType.BASKETBALL: return 'BASKETBALL 篮球'
       case SportType.BADMINTON: return 'BADMINTON 羽毛球'
+      case SportType.HOCKEY: return 'HOCKEY 曲棍球'
+      case SportType.AMERICAN_FOOTBALL: return 'AMERICAN_FOOTBALL 美式橄榄球'
+      case SportType.HANDBALL: return 'HANDBALL 手球'
+      case SportType.SQUASH: return 'SQUASH 壁球'
+      case SportType.BASEBALL: return 'BASEBALL 棒球'
+      case SportType.SOFTBALL: return 'SOFTBALL 垒球'
+      case SportType.SHUTTLECOCK: return 'SHUTTLECOCK 毽球'
+      case SportType.SEPAKTAKRAW: return 'SEPAKTAKRAW 藤球'
+      case SportType.STREET_DANCE: return 'STREET_DANCE 街舞'
+      case SportType.MOUNTAIN_CLINBING: return 'MOUNTAIN_CLINBING 登山'
       case SportType.ROPE_SKIPPING: return 'ROPE_SKIPPING 跳绳'
-      default: return `${value}`
+      case SportType.CLIMB_STAIRS: return 'CLIMB_STAIRS 爬楼梯'
+      case SportType.BALLET: return 'BALLET 芭蕾'
+      case SportType.SOCIAL_DANCE: return 'SOCIAL_DANCE 交谊舞'
+      case SportType.DARTS: return 'DARTS 飞镖'
+      case SportType.HORSEBACK_RIDING: return 'HORSEBACK_RIDING 马术'
+      case SportType.ROLLER_SKATING: return 'ROLLER_SKATING 轮滑'
+      case SportType.TAI_CHI: return 'TAI_CHI 太极'
+      case SportType.FRISBEE: return 'FRISBEE 飞盘'
+      case SportType.HULA_HOOP: return 'HULA_HOOP 呼啦圈'
+      case SportType.SLEIGH: return 'SLEIGH 雪橇'
+      case SportType.SKATING: return 'SKATING 滑冰'
+      case SportType.BOBSLEIGH_AND_TOBOGGANING: return 'BOBSLEIGH_AND_TOBOGGANING 雪车'
+      case SportType.CURLING: return 'CURLING 冰壶'
+      case SportType.ICE_HOCKEY: return 'ICE_HOCKEY 冰球'
+      case SportType.SURFING: return 'SURFING 冲浪'
+      case SportType.SAILBOAT: return 'SAILBOAT 帆船'
+      case SportType.SAILBOARD: return 'SAILBOARD 帆板'
+      case SportType.FOLDBOATING: return 'FOLDBOATING 皮划艇'
+      case SportType.CANOEING: return 'CANOEING 独木舟'
+      case SportType.BOAT_RACE: return 'BOAT_RACE 赛艇'
+      case SportType.MOTORBOAT: return 'MOTORBOAT 摩托艇'
+      case SportType.WATER_POLO: return 'WATER_POLO 水球'
+      case SportType.SLIDING_PLATE: return 'SLIDING_PLATE 滑板'
+      case SportType.ROCK_CLIMBING: return 'ROCK_CLIMBING 攀岩'
+      case SportType.BUNGEE_JUMPING: return 'BUNGEE_JUMPING 蹦极'
+      case SportType.PARKOUR: return 'PARKOUR 跑酷'
+      case SportType.OTHER: return 'OTHER 其他'
+      case SportType.SPINNING: return 'SPINNING 动感单车'
+      case SportType.MARTIAL_ARTS: return 'MARTIAL_ARTS 武术'
+      case SportType.TAEKWONDO: return 'TAEKWONDO 跆拳道'
+      case SportType.KARATE: return 'KARATE 空手道'
+      case SportType.GYMNASTICS: return 'GYMNASTICS 体操'
+      case SportType.PADEL: return 'PADEL 板式网球'
+      case SportType.PICKLEBALL: return 'PICKLEBALL 匹克球'
+      case SportType.SNOWBOARDING: return 'SNOWBOARDING 单板滑雪'
+      case SportType.ALPINE_SKIING: return 'ALPINE_SKIING 高山滑雪'
+      case SportType.PADDLING: return 'PADDLING 划水'
+      case SportType.BMX: return 'BMX 小轮车'
+      case SportType.FENCING: return 'FENCING 击剑'
+      case SportType.BILLIARDS: return 'BILLIARDS 台球'
+      case SportType.BEACH_SOCCER: return 'BEACH_SOCCER 沙滩足球'
+      case SportType.BEACH_VOLLEYBALL: return 'BEACH_VOLLEYBALL 沙滩排球'
+      case SportType.DODGEBALL: return 'DODGEBALL 躲避球'
+      case SportType.JAZZ: return 'JAZZ 爵士舞'
+      case SportType.LATIN: return 'LATIN 拉丁舞'
+      case SportType.SQUARE_DANCE: return 'SQUARE_DANCE 广场舞'
+      case SportType.VOLLEYBALL: return 'VOLLEYBALL 排球'
+      case SportType.KITE_FLYING: return 'KITE_FLYING 放风筝'
+      case SportType.FISHING: return 'FISHING 钓鱼'
+      case SportType.ARCHERY: return 'ARCHERY 射箭'
+      case SportType.SHOOTING: return 'SHOOTING 射击'
+      case SportType.WHITE_WATER_RAFTING: return 'WHITE_WATER_RAFTING 激流漂流'
+      case SportType.DOWNHILL_SKIING: return 'DOWNHILL_SKIING 高山滑雪'
+      case SportType.CROSS_COUNTRY_SKIING: return 'CROSS_COUNTRY_SKIING 越野滑雪'
+      case SportType.BIATHON: return 'BIATHON 冬季两项'
+      case SportType.DRAGON_BOAT_RACING: return 'DRAGON_BOAT_RACING 赛龙舟'
+      case SportType.RACING: return 'RACING 竞速'
+      case SportType.AUSTRALIAN_RULES_FOOTBALL: return 'AUSTRALIAN_RULES_FOOTBALL 澳式橄榄球'
+      case SportType.BOULDERING: return 'BOULDERING 抱石'
+      case SportType.TRACK_RUNNING: return 'TRACK_RUNNING 田径跑'
+      case SportType.STANDUP_PADDLEBOARDING: return 'STANDUP_PADDLEBOARDING 桨板'
+      case SportType.RACQUETBALL: return 'RACQUETBALL 壁球'
+      case SportType.DISC_OLF: return 'DISC_OLF 飞盘高尔夫'
+      case SportType.SKIING: return 'SKIING 滑雪'
+      case SportType.INLINE_SKATING: return 'INLINE_SKATING 轮滑'
+      case SportType.OUTDOOR_FITNESS: return 'OUTDOOR_FITNESS 户外健身'
+      case SportType.SNOW_SKATEBOARDING: return 'SNOW_SKATEBOARDING 雪地滑板'
+      case SportType.CANOE: return 'CANOE 独木舟'
+      case SportType.MIXED_AEROBICS: return 'MIXED_AEROBICS 混合有氧'
+      case SportType.WEIGHTLIFTING: return 'WEIGHTLIFTING 举重'
+      case SportType.ULTIMATE_FRISBEE: return 'ULTIMATE_FRISBEE 极限飞盘'
+      case SportType.CROSS_TRAINING: return 'CROSS_TRAINING 交叉训练'
+      case SportType.INTERVAL_TRAINING: return 'INTERVAL_TRAINING 间歇训练'
+      case SportType.EQUESTRIAN_SPORTS: return 'EQUESTRIAN_SPORTS 马术运动'
+      case SportType.KAYAKING: return 'KAYAKING 皮划艇'
+      case SportType.WRESTLING: return 'WRESTLING 摔跤'
+      case SportType.INDOOR_CLIMBING: return 'INDOOR_CLIMBING 室内攀岩'
+      case SportType.ATHLETICS: return 'ATHLETICS 田径'
+      case SportType.STEP_AEROBICS: return 'STEP_AEROBICS 踏板操'
+      case SportType.PHYSICAL_CONDITIONING: return 'PHYSICAL_CONDITIONING 体能训练'
+      case SportType.RECREATIONAL_SPORTS: return 'RECREATIONAL_SPORTS 休闲运动'
+      case SportType.CIRCUIT_TRAINING: return 'CIRCUIT_TRAINING 循环训练'
+      case SportType.SNOW_SPORTS: return 'SNOW_SPORTS 雪上运动'
+      case SportType.AEROBIC_EXERCISE: return 'AEROBIC_EXERCISE 有氧锻炼'
+      case SportType.RUGBY: return 'RUGBY 橄榄球'
+      case SportType.REHEALTHY_TRAINING: return 'REHEALTHY_TRAINING 康复训练'
+      case SportType.MULTISPORT: return 'MULTISPORT 多项运动'
+      case SportType.WALKING_BRISK: return 'WALKING_BRISK 快走'
+      case SportType.JOGGING: return 'JOGGING 慢跑'
+      case SportType.TRAMPOLINING: return 'TRAMPOLINING 蹦床'
+      case SportType.HIGH_JUMP: return 'HIGH_JUMP 跳高'
+      case SportType.TRIATHLON: return 'TRIATHLON 铁人三项'
+      case SportType.MARATHON: return 'MARATHON 马拉松'
+      case SportType.RACE_WALKING: return 'RACE_WALKING 竞走'
+      case SportType.TUG_OF_WAR: return 'TUG_OF_WAR 拔河'
+      case SportType.KENDO: return 'KENDO 剑道'
+      case SportType.CARDIO_BOXING: return 'CARDIO_BOXING 有氧拳击'
+      case SportType.MUAY_THAI: return 'MUAY_THAI 泰拳'
+      case SportType.KETTLEBELL: return 'KETTLEBELL 壶铃'
+      case SportType.SKATEBOARDING: return 'SKATEBOARDING 滑板'
+      case SportType.STEEPLECHASE: return 'STEEPLECHASE 障碍赛'
+      case SportType.KITESURFING: return 'KITESURFING 风筝冲浪'
+      case SportType.WINDSURFING: return 'WINDSURFING 帆板冲浪'
+      case SportType.HANDCYCLING: return 'HANDCYCLING 手摇车'
+      case SportType.GROUP_CALISTHENICS: return 'GROUP_CALISTHENICS 团体操'
+      case SportType.PARACHUTING: return 'PARACHUTING 跳伞'
+      case SportType.HORSE_RACE: return 'HORSE_RACE 赛马'
+      default: return SportType[value] ?? `${value}`
     }
   }
 
@@ -611,7 +745,7 @@ export default struct SportControlPage {
   }
 
   private sportTypeOptions(): SelectOption[] {
-    return this.sportTypes.map((value: number): SelectOption => {
+    return this.sportTypes.map((value: SportType): SelectOption => {
       return { value: this.sportTypeName(value) }
     })
   }
@@ -646,9 +780,17 @@ export default struct SportControlPage {
     this.sending = true
     const operate = new ProtocolExerciseControlOperate()
     operate.tranType = TranDirectionType.APP_TRAN
-    operate.sportType = this.controlSportType !== 0 ? this.controlSportType : this.selectedSportType
+    if (type === ExerciseControlType.CONTROL_START) {
+      operate.sportType = this.selectedSportType
+    } else {
+      operate.sportType = this.controlVersion > 0 ? this.controlSportType : this.selectedSportType
+    }
     operate.controlType = type
     operate.actionType = this.selectedActionType
+    const encodedBytes: Uint8Array = new Uint8Array(operate.encodeBuffer())
+    CreekLogger.info('SportControlPage',
+      `send control selected=${this.selectedSportType}, operateSport=${operate.sportType}, control=${type}, bytes=%{public}s`,
+      Array.from(encodedBytes).map((value: number): string => value.toString(16).padStart(2, '0')).join(' '))
     this.applyControl(operate)
     CreekManager.instance.setSportControl(operate, (): void => {
       this.sending = false

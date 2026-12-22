@@ -6,6 +6,7 @@ import media from '@ohos.multimedia.media'
 import photoAccessHelper from '@ohos.file.photoAccessHelper'
 import zlib from '@ohos.zlib'
 import { ColorUtils } from '../utils/ColorUtils'
+import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import {
   CreekDialModel,
@@ -503,9 +504,10 @@ export default struct VideoDialPage {
           ToastUtil.show(this.statusText)
         }, (code: number, message: string): void => {
           this.installing = false
-          this.statusText = `上传失败(${code}): ${message}`
-          CreekLogger.error('VideoDialPage', `upload failed: ${code}, %{public}s`, message)
-          ToastUtil.show('视频表盘安装失败')
+          const detail: string = message.trim().length > 0 ? message : CommonUtils.uploadErrorMessage(code)
+          this.statusText = `上传失败(${code}): ${detail}`
+          CreekLogger.error('VideoDialPage', `upload failed: ${code}, %{public}s`, detail)
+          ToastUtil.show(`上传失败: ${detail}`)
         }, (progress: number): void => {
           this.statusText = `上传进度: ${progress}%`
         })

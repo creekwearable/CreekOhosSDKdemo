@@ -4,6 +4,7 @@ import image from '@ohos.multimedia.image'
 import photoAccessHelper from '@ohos.file.photoAccessHelper'
 import fileIo from '@ohos.file.fs'
 import { ColorUtils } from '../utils/ColorUtils'
+import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import { PhotoCropParam, PhotoCropResult } from './PhotoCropPage'
 import {
@@ -337,9 +338,10 @@ export default struct PhotoDialPage {
           ToastUtil.show(ok ? '照片表盘安装成功' : '照片表盘安装失败')
         }, (code: number, message: string): void => {
           this.installing = false
-          this.statusText = `上传失败(${code}): ${message}`
-          CreekLogger.error('PhotoDialPage', `upload failed: ${code}, %{public}s`, message)
-          ToastUtil.show('照片表盘安装失败')
+          const detail: string = message.trim().length > 0 ? message : CommonUtils.uploadErrorMessage(code)
+          this.statusText = `上传失败(${code}): ${detail}`
+          CreekLogger.error('PhotoDialPage', `upload failed: ${code}, %{public}s`, detail)
+          ToastUtil.show(`上传失败: ${detail}`)
         }, (progress: number): void => {
           this.statusText = `上传进度: ${progress}%`
         })

@@ -3,6 +3,56 @@ import { collections } from '@kit.ArkTS'
 import { RingHealthType } from 'mylibrary'
 
 export class CommonUtils {
+  /** 文件上传通用错误码转错误信息，code 20 无对应错误码 */
+  static uploadErrorMessage(code: number): string {
+    switch (code) {
+      case 0:
+        return '成功'
+      case 1:
+        return 'SVC handler is missing'
+      case 2:
+        return 'SoftDevice has not been enabled'
+      case 3:
+        return 'Internal Error'
+      case 4:
+        return 'No Memory for operation'
+      case 5:
+        return 'Not found'
+      case 6:
+        return 'Not supported'
+      case 7:
+        return 'Invalid Parameter'
+      case 8:
+        return 'Invalid state'
+      case 9:
+        return 'Invalid Length'
+      case 10:
+        return 'Invalid Flags'
+      case 11:
+        return 'Invalid Data'
+      case 12:
+        return 'Invalid Data size'
+      case 13:
+        return 'Operation timed out'
+      case 14:
+        return 'Null Pointer'
+      case 15:
+        return 'Forbidden Operation'
+      case 16:
+        return 'Bad Memory Address'
+      case 17:
+        return 'Busy'
+      case 18:
+        return 'Maximum connection count exceeded'
+      case 19:
+        return 'Not enough resources for operation'
+      case 21:
+        return 'Not enough space for operation'
+      default:
+        return `未知错误(${code})`
+    }
+  }
+
   /** 将字节数格式化为 B/KB/MB/GB/TB */
   static formatBytes(size: number): string {
     if (!Number.isFinite(size) || size <= 0) {

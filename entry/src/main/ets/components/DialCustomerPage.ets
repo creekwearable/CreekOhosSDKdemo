@@ -2,6 +2,7 @@ import common from '@ohos.app.ability.common'
 import buffer from '@ohos.buffer'
 import image from '@ohos.multimedia.image'
 import { ColorUtils } from '../utils/ColorUtils'
+import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import {
   CreekCustomDialParseModel,
@@ -225,9 +226,10 @@ export default struct DialCustomerPage {
           ToastUtil.show(ok ? '表盘安装成功' : '表盘安装失败')
         }, (code: number, message: string): void => {
           this.installing = false
-          this.statusText = `上传失败(${code}): ${message}`
-          CreekLogger.error('DialCustomerPage', `upload dial failed: ${code}, %{public}s`, message)
-          ToastUtil.show('表盘安装失败')
+          const detail: string = message.trim().length > 0 ? message : CommonUtils.uploadErrorMessage(code)
+          this.statusText = `上传失败(${code}): ${detail}`
+          CreekLogger.error('DialCustomerPage', `upload dial failed: ${code}, %{public}s`, detail)
+          ToastUtil.show(`上传失败: ${detail}`)
         }, (progress: number): void => {
           this.statusText = `上传进度: ${progress}%`
         })

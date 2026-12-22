@@ -1,4 +1,5 @@
 import { ColorUtils } from '../utils/ColorUtils';
+import { CommonUtils } from '../utils/CommonUtils';
 import { LoadingUtil } from '../utils/LoadingUtil';
 import { ToastUtil } from '../utils/ToastUtil';
 import common from '@ohos.app.ability.common';
@@ -98,10 +99,11 @@ export default struct OtaPage {
       ToastUtil.show('上传成功')
     }, (code: number, message: string): void => {
       this.finishUpload()
-      CreekLogger.error('OtaPage', `upload failed: ${code}, %{public}s`, message)
+      const detail: string = message.trim().length > 0 ? message : CommonUtils.uploadErrorMessage(code)
+      CreekLogger.error('OtaPage', `upload failed: ${code}, %{public}s`, detail)
       const text = code === 17
         ? '上传失败: 设备忙，请稍后重试或重启设备'
-        : `上传失败: ${message}`
+        : `上传失败: ${detail}`
       ToastUtil.show(text)
     }, (value: number): void => {
       if (!this.firstProgressReceived) {
