@@ -13,7 +13,13 @@ import {
   OperateType,
   OperateCourseListType,
   Language,
+  Long2sPressType,
+  MessageRemindType,
   MusicStatus,
+  NotifyOsPlatform,
+  NotifyType,
+  QuickCardType,
+  ProtocolButtonCrownOperate,
   ProtocolCalendarOperate,
   ProtocolCallSwitch,
   ProtocolConnectStatusInquireReply,
@@ -32,11 +38,17 @@ import {
   ProtocolHealthMonitorAutoAdjust,
   ProtocolHealthMonitorOperate,
   ProtocolLanguageOperate,
+  ProtocolMessageNotifyData,
+  ProtocolMessageNotifySwitch,
   ProtocolMenstrualPeriodSet,
   ProtocolMenstrualRecord,
   ProtocolMenstruationOperate,
   ProtocolMusicControlOperate,
+  ProtocolQuickCardInquireReply,
+  ProtocolQuickCardOperate,
   ProtocolScreenBrightnessOperate,
+  ProtocolWeatherDetailDataItem,
+  ProtocolWeatherOperate,
   ProtocolStandingRemindOperate,
   ProtocolStandingRemindSet,
   ProtocolWorldTimeItem,
@@ -72,7 +84,8 @@ const DIRECT_COMMAND_TYPES: string[] = [
   'setTime', CommandTypes.BIND_DEVICE, 'unbind', 'setWatchDial', 'delWatchDial', 'setLanguage',
   'setDisturb', 'setNewDisturb', 'setContacts', 'setContactsSos', 'setCall', 'setHealthyMonitor', 'setWorldTime',
   'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
-  'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', CommandTypes.BLUETOOTH_STATUS,
+  'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', 'setHotKey', 'setCard', 'setWeather', 'setMessageOnOff',
+  'setMessageApp', CommandTypes.BLUETOOTH_STATUS,
   CommandTypes.FIRMWARE_RECONNECT
 ]
 
@@ -140,6 +153,12 @@ export default struct HomeContent {
     { title: '获取屏幕设置', type: CommandTypes.SCREEN },
     { title: '设置屏幕', type: 'setScreen' },
     { title: '获取日程', type: CommandTypes.CALENDAR },
+    { title: '获取快捷卡片', type: CommandTypes.CARD },
+    { title: '设置快捷卡片', type: 'setCard' },
+    { title: '设置天气', type: 'setWeather' },
+    { title: '获取消息开关', type: CommandTypes.MESSAGE_ON_OFF },
+    { title: '设置消息开关', type: 'setMessageOnOff' },
+    { title: '消息内容发送', type: 'setMessageApp' },
     { title: '设置日程', type: 'setCalendar' },
     { title: '设置音乐', type: 'setMusic' },
     { title: '获取健康快照', type: CommandTypes.HEALTH_SNAPSHOT },
@@ -182,6 +201,7 @@ export default struct HomeContent {
     { title: '获取用药提醒', type: CommandTypes.MEDICINE_REMIND },
     { title: '获取经期设置', type: CommandTypes.MENSTRUAL },
     { title: '设置经期', type: 'setMenstrual' },
+    { title: '设置快捷键', type: 'setHotKey' },
     { title: '获取运动调整配置', type: CommandTypes.SPORT_ADJUST },
     { title: '获取运动智能识别', type: CommandTypes.SPORT_IDENTIFICATION },
     { title: '获取运动排序', type: CommandTypes.SPORT_SORT },
@@ -590,6 +610,99 @@ export default struct HomeContent {
         }, (code: number, message: string): void => {
           CreekLogger.error('CreekHost', `setMenstrual failed: ${code}, %{public}s`, message)
           ToastUtil.show('设置经期失败')
+        })
+        return
+      }
+      case 'setHotKey': {
+        const operate = new ProtocolButtonCrownOperate()
+        operate.operate = OperateType.SET
+        operate.longType = Long2sPressType.PRESS_TYPE_WORKOUT
+        operate.pauseWorkout = true
+        CreekManager.instance.setHotKey(operate, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setHotKey success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置快捷键成功' : '设置快捷键失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setHotKey failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置快捷键失败')
+        })
+        return
+      }
+      case 'setCard':
+        CreekManager.instance.getCard((model: ProtocolQuickCardInquireReply): void => {
+          const operate = new ProtocolQuickCardOperate()
+          operate.operate = OperateType.SET
+          for (let i: number = 0; i < model.cardType.length; i++) {
+            const type: number = model.cardType[i]
+            if (type === QuickCardType.CARD_TYPE_DIAL) {
+              if (model.cardTypeDialSupport !== undefined && !model.cardTypeDialSupport.isDelete) {
+                operate.cardType.push(type)
+              }
+            } else if (type === QuickCardType.CARD_TYPE_ACTIVITY) {
+              // Swift 示例中移除 Activity 卡片
+            } else {
+              operate.cardType.push(type)
+            }
+          }
+          CreekManager.instance.setCard(operate, (ok: boolean): void => {
+            CreekLogger.info('CreekHost', `setCard success: %{public}s`, `${ok}`)
+            ToastUtil.show(ok ? '设置快捷卡片成功' : '设置快捷卡片失败')
+          }, (code: number, message: string): void => {
+            CreekLogger.error('CreekHost', `setCard failed: ${code}, %{public}s`, message)
+            ToastUtil.show('设置快捷卡片失败')
+          })
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `getCard failed: ${code}, %{public}s`, message)
+          ToastUtil.show('查询快捷卡片失败')
+        })
+        return
+      case 'setWeather': {
+        const operate = new ProtocolWeatherOperate()
+        operate.switchFlag = true
+
+        const item = new ProtocolWeatherDetailDataItem()
+        item.hour = 14
+        item.curTemp = 30
+        item.curMaxTemp = 33
+        item.curMinTemp = 26
+        item.cityName = stringToBytes('上海')
+        operate.detailDataItem.push(item)
+
+        CreekManager.instance.setWeather(operate, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setWeather success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置天气成功' : '设置天气失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setWeather failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置天气失败')
+        })
+        return
+      }
+      case 'setMessageOnOff': {
+        const operate = new ProtocolMessageNotifySwitch()
+        operate.operate = OperateType.SET
+        operate.notifySwitch = true
+        CreekManager.instance.setMessageOnOff(operate, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setMessageOnOff success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置消息开关成功' : '设置消息开关失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setMessageOnOff failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置消息开关失败')
+        })
+        return
+      }
+      case 'setMessageApp': {
+        const operate = new ProtocolMessageNotifyData()
+        operate.operate = OperateType.SET
+        operate.osPlatform = NotifyOsPlatform.ANDROID_NOTIFY
+        operate.notifyFlag = NotifyType.ALLOW
+        operate.remindType = MessageRemindType.Wechat
+        operate.contactText = stringToBytes('Zhangsan')
+        operate.msgContent = stringToBytes('nihao')
+        CreekManager.instance.setMessageApp(operate, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setMessageApp success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '消息内容发送成功' : '消息内容发送失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setMessageApp failed: ${code}, %{public}s`, message)
+          ToastUtil.show('消息内容发送失败')
         })
         return
       }

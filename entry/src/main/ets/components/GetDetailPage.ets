@@ -19,6 +19,7 @@ import {
   ScanDevice,
   SwitchType,
   ProtocolDeviceTimeInquireReply,
+  ProtocolMessageNotifySwitchInquireReply,
 } from 'mylibrary';
 import { CommonUtils } from '../utils/CommonUtils';
 
