@@ -18,6 +18,7 @@ import ContactPage from '../components/ContactPage';
 import MessagePage from '../components/MessagePage';
 import CallPhonePage from '../components/CallPhonePage';
 import MusicPage from '../components/MusicPage';
+import SystemPage from '../components/SystemPage';
 import SportCoursePage from '../components/SportCoursePage';
 import GeoPage from '../components/GeoPage';
 import SportControlPage from '../components/SportControlPage';
@@ -263,6 +264,8 @@ struct Index {
         CallPhonePage()
       } else if (name === 'MusicPage') {
         MusicPage()
+      } else if (name === 'SystemPage') {
+        SystemPage()
       } else if (name === 'SportCoursePage') {
         SportCoursePage()
       } else if (name === 'GeoPage') {

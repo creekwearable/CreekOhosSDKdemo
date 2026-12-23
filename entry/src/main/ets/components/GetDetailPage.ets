@@ -218,7 +218,7 @@ export default struct GetDetailPage {
         CreekManager.instance.getWater(success, failure)
         return
       case CommandTypes.WATER_ASSISTANT:
-        CreekManager.instance.getAssistantWater(success, failure)
+        CreekManager.instance.getWaterAssistant(success, failure)
         return
       case CommandTypes.HYDRATE_ASSISTANT:
         CreekManager.instance.getHydrateAssistant(success, failure)

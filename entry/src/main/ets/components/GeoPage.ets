@@ -5,9 +5,20 @@ import { ColorUtils } from '../utils/ColorUtils'
 import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import GeoTrackPreviewPage, { GeoTrackStore } from './GeoTrackPreviewPage'
-import { CreekLogger, CreekManager } from 'mylibrary'
+import {
+  CreekLogger,
+  CreekManager,
+  GeobinOperateType,
+  ProtocolGeobinInquireReply,
+  ProtocolGeobinOperate
+} from 'mylibrary'
 
-const GEO_ID: number = 3
+interface GeoListItemView {
+  geobinId: bigint;
+  geobinName: string;
+  geobinSize: number;
+}
+
 const SPORT_TYPE: number = 0
 const DISTANCE: number = 0
 
@@ -20,8 +31,88 @@ export default struct GeoPage {
   @State private statusText: string = ''
   @State private hasFile: boolean = false
   @State private revision: number = 0
+  @State private geoItems: GeoListItemView[] = []
   private gpxBytes: Uint8Array = new Uint8Array(0)
   private startMs: number = 0
+  private reloadTimerId: number = -1
+
+  aboutToAppear(): void {
+    this.loadGeoList()
+  }
+
+  aboutToDisappear(): void {
+    this.clearReloadTimer()
+  }
+
+  private clearReloadTimer(): void {
+    if (this.reloadTimerId >= 0) {
+      clearTimeout(this.reloadTimerId)
+      this.reloadTimerId = -1
+    }
+  }
+
+  /** 上传完成后延迟刷新路线列表，避开后台上传任务收尾 */
+  private scheduleReloadGeoList(): void {
+    this.clearReloadTimer()
+    this.reloadTimerId = setTimeout((): void => {
+      this.reloadTimerId = -1
+      this.loadGeoList()
+    }, 1000)
+  }
+
+  /** 获取当前已存在的路线列表 */
+  private loadGeoList(): void {
+    CreekManager.instance.getGeo((reply: ProtocolGeobinInquireReply): void => {
+      const items: GeoListItemView[] = []
+      for (let i: number = 0; i < reply.listItem.length; i++) {
+        const item = reply.listItem[i]
+        items.push({
+          geobinId: item.geobinId,
+          geobinName: CommonUtils.protoBytesToString(item.geobinName),
+          geobinSize: item.geobinSize
+        })
+      }
+      this.geoItems = items
+      CreekLogger.info('GeoPage', `getGeo count: %{public}d`, items.length)
+    }, (code: number, message: string): void => {
+      CreekLogger.error('GeoPage', `getGeo failed: ${code}, %{public}s`, message)
+      ToastUtil.show('获取路线列表失败')
+    })
+  }
+
+  /** 删除前先获取当前路线列表，再按名称+id 匹配对应项删除 */
+  private deleteGeo(item: GeoListItemView): void {
+    CreekManager.instance.getGeo((reply: ProtocolGeobinInquireReply): void => {
+      let matched: boolean = false
+      for (let i: number = 0; i < reply.listItem.length; i++) {
+        const candidate = reply.listItem[i]
+        if (candidate.geobinId === item.geobinId &&
+          CommonUtils.protoBytesToString(candidate.geobinName) === item.geobinName) {
+          matched = true
+          const operate = new ProtocolGeobinOperate()
+          operate.operate = GeobinOperateType.GEOBIN_OPERATE_TYPE_DELETE
+          operate.geobinItems.push(candidate)
+          CreekManager.instance.delGeo(operate, (ok: boolean): void => {
+            ToastUtil.show(ok ? '删除路线成功' : '删除路线失败')
+            if (ok) {
+              this.loadGeoList()
+            }
+          }, (code: number, message: string): void => {
+            CreekLogger.error('GeoPage', `delGeo failed: ${code}, %{public}s`, message)
+            ToastUtil.show('删除路线失败')
+          })
+          break
+        }
+      }
+      if (!matched) {
+        ToastUtil.show('当前列表中未找到该路线')
+        this.loadGeoList()
+      }
+    }, (code: number, message: string): void => {
+      CreekLogger.error('GeoPage', `getGeo before delete failed: ${code}, %{public}s`, message)
+      ToastUtil.show('获取路线列表失败，无法删除')
+    })
+  }
 
   /** 选择本地 GPX 文件 */
   private async selectFile(): Promise<void> {
@@ -75,6 +166,11 @@ export default struct GeoPage {
     }
   }
 
+  /** 生成大于 32 位的 geoId：毫秒时间戳约 41 位且高 32 位非 0，保证地图包 high32 有效且每次上传唯一 */
+  private nextGeoId(): number {
+    return Date.now()
+  }
+
   /** 编码 GPX 并上传到手表 */
   private startUpload(): void {
     if (this.uploading) {
@@ -89,8 +185,10 @@ export default struct GeoPage {
     this.progress = 0
     this.timeLen = 0
     this.statusText = '正在编码路线...'
+    const geoId: number = this.nextGeoId()
+    CreekLogger.info('GeoPage', `upload geoId: %{public}d`, geoId)
 
-    CreekManager.instance.getGPXEncodeUint8List(this.gpxBytes, GEO_ID, SPORT_TYPE, DISTANCE,
+    CreekManager.instance.getGPXEncodeUint8List(this.gpxBytes, geoId, SPORT_TYPE, DISTANCE,
       (encoded: Uint8Array): void => {
         if (encoded.length === 0) {
           this.uploading = false
@@ -100,7 +198,7 @@ export default struct GeoPage {
         }
         this.statusText = '正在上传路线...'
         this.startMs = Date.now()
-        CreekManager.instance.uploadGeo(encoded, GEO_ID,
+        CreekManager.instance.uploadGeo(encoded, geoId,
           (ok: boolean): void => {
             this.uploading = false
             if (ok) {
@@ -108,6 +206,7 @@ export default struct GeoPage {
               this.timeLen = Math.floor((Date.now() - this.startMs) / 1000)
               this.statusText = '上传成功'
               ToastUtil.show('上传成功')
+              this.scheduleReloadGeoList()
             } else {
               this.statusText = '上传失败'
               ToastUtil.show('上传失败')
@@ -197,6 +296,59 @@ export default struct GeoPage {
           .height(6)
           .margin({ top: 20 })
           .color(ColorUtils.PRIMARY_BLUE)
+
+        Row() {
+          Text('当前路线列表')
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(ColorUtils.TEXT_PRIMARY)
+          Blank()
+          Text('刷新')
+            .fontSize(14)
+            .fontColor(ColorUtils.PRIMARY_BLUE)
+            .onClick(() => this.loadGeoList())
+        }
+        .width('100%')
+        .margin({ top: 28, bottom: 8 })
+
+        if (this.geoItems.length === 0) {
+          Text('暂无路线')
+            .fontSize(13)
+            .fontColor(ColorUtils.TEXT_TERTIARY)
+            .width('100%')
+            .padding(12)
+            .backgroundColor('#ffeeeeee')
+            .borderRadius(10)
+        } else {
+          ForEach(this.geoItems, (item: GeoListItemView): void => {
+            Row() {
+              Column() {
+                Text(item.geobinName.length > 0 ? item.geobinName : `路线 ${item.geobinId}`)
+                  .fontSize(14)
+                  .fontColor(ColorUtils.TEXT_PRIMARY)
+                  .alignSelf(ItemAlign.Start)
+                Text(`id=${item.geobinId} · ${CommonUtils.formatBytes(item.geobinSize)}`)
+                  .fontSize(11)
+                  .fontColor(ColorUtils.TEXT_TERTIARY)
+                  .alignSelf(ItemAlign.Start)
+                  .margin({ top: 4 })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
+              Text('删除')
+                .fontSize(13)
+                .fontColor(ColorUtils.ERROR_RED)
+                .padding({ left: 8, right: 4, top: 6, bottom: 6 })
+                .onClick(() => this.deleteGeo(item))
+            }
+            .width('100%')
+            .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+            .backgroundColor('#ffeeeeee')
+            .borderRadius(10)
+            .margin({ bottom: 8 })
+          }, (item: GeoListItemView): string => `${item.geobinId}_${item.geobinName}_${item.geobinSize}`)
+        }
       }
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 12 })

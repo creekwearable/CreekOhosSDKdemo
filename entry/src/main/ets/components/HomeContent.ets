@@ -1,6 +1,7 @@
 import { ColorUtils } from '../utils/ColorUtils';
 import { ToastUtil } from '../utils/ToastUtil';
 import { collections } from '@kit.ArkTS';
+import util from '@ohos.util';
 import {
   CreekLogger,
   CreekManager,
@@ -8,6 +9,7 @@ import {
   CalendarItem,
   GetCommandItem,
   CommandTypes,
+  AodMode,
   GeobinOperateType,
   HealthType,
   OperateType,
@@ -26,12 +28,14 @@ import {
   ProtocolConnectStatusOperate,
   ProtocolDisturbOperate,
   ProtocolDisturbSwitchOperate,
+  ProtocolDrinkWaterOperate,
   ProtocolEmergencyContactsItem,
   ProtocolEmergencyContactsOperate,
   ProtocolExerciseCourseListOperate,
   ProtocolFindPhoneWatchOperate,
   ProtocolFrequentContactsItem,
   ProtocolFrequentContactsOperate,
+  ProtocolGoodMorningOperate,
   ProtocolFocusModeOperate,
   ProtocolFocusSleepMode,
   ProtocolGeobinOperate,
@@ -41,13 +45,18 @@ import {
   ProtocolMessageNotifyData,
   ProtocolMessageNotifySwitch,
   ProtocolMessageReplyListOperate,
+  ProtocolMedicineRemindOperate,
   ProtocolMenstrualPeriodSet,
   ProtocolMenstrualRecord,
   ProtocolMenstruationOperate,
   ProtocolMusicControlOperate,
   ProtocolQuickCardInquireReply,
   ProtocolQuickCardOperate,
+  ProtocolScreenAodTimeSetting,
+  ProtocolScreenBrightnessInquireReply,
   ProtocolScreenBrightnessOperate,
+  ProtocolVolumeAdjustOperate,
+  ProtocolWatchSensorsOperate,
   ProtocolWeatherDetailDataItem,
   ProtocolWeatherOperate,
   ProtocolStandingRemindOperate,
@@ -86,7 +95,9 @@ const DIRECT_COMMAND_TYPES: string[] = [
   'setDisturb', 'setNewDisturb', 'setContacts', 'setContactsSos', 'setCall', 'setHealthyMonitor', 'setWorldTime',
   'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
   'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', 'setHotKey', 'setCard', 'setWeather', 'setMessageOnOff',
-  'setMessageApp', 'setMessageReply', CommandTypes.BLUETOOTH_STATUS,
+  'setMessageApp', 'setMessageReply', 'setSensorWatch', 'setWater', 'setMorning', 'setMedicineRemind',
+  'setVolumeAdjust',
+  CommandTypes.BLUETOOTH_STATUS,
   CommandTypes.FIRMWARE_RECONNECT
 ]
 
@@ -112,6 +123,12 @@ export default struct HomeContent {
     { title: '训练负载', type: 'TrainingLoadPage' },
     { title: '获取喝水助手', type: CommandTypes.WATER_ASSISTANT },
     { title: '查询喝水提醒', type: CommandTypes.WATER },
+    { title: '设置喝水提醒', type: 'setWater' },
+    { title: '设置早安问候', type: 'setMorning' },
+    { title: '获取早安问候', type: CommandTypes.MORNING },
+    { title: '设置用药提醒', type: 'setMedicineRemind' },
+    { title: '设置音量', type: 'setVolumeAdjust' },
+    { title: '系统操作', type: 'SystemPage' },
     { title: '查询智能补水', type: CommandTypes.HYDRATE_ASSISTANT },
     { title: '查询智能补水配置', type: CommandTypes.HYDRATE_ASSISTANT_CONFIG },
     { title: '设置闹钟', type: 'AlarmPage' },
@@ -155,6 +172,7 @@ export default struct HomeContent {
     { title: '设置屏幕', type: 'setScreen' },
     { title: '获取日程', type: CommandTypes.CALENDAR },
     { title: '获取快捷卡片', type: CommandTypes.CARD },
+    { title: '获取应用列表', type: CommandTypes.APP_LIST },
     { title: '设置快捷卡片', type: 'setCard' },
     { title: '设置天气', type: 'setWeather' },
     { title: '获取消息开关', type: CommandTypes.MESSAGE_ON_OFF },
@@ -163,8 +181,9 @@ export default struct HomeContent {
     { title: '设置快捷回复', type: 'setMessageReply' },
     { title: '心率区间设置', type: 'HeartRateZonePage' },
     { title: '获取心率区间', type: CommandTypes.GET_SPORT_HEART_RATE },
+    {title:'获取血压数据',type:CommandTypes.BLOOD_PRESSURE},
     { title: '设置日程', type: 'setCalendar' },
-    { title: '设置音乐', type: 'setMusic' },
+    { title: '音乐控制', type: 'setMusic' },
     { title: '获取健康快照', type: CommandTypes.HEALTH_SNAPSHOT },
     { title: '设置数据库用户ID', type: 'setDBUser' },
     { title: '获取活动数据', type: CommandTypes.ACTIVITY_DATA },
@@ -177,6 +196,7 @@ export default struct HomeContent {
     { title: '更新上传状态', type: 'updateDBUploadStatus' },
     { title: '拨打电话', type: 'CallPhonePage' },
     { title: '音乐上传', type: 'MusicPage' },
+    { title: '音乐列表', type: CommandTypes.MUSIC_LIST },
     { title: '运动课程', type: 'SportCoursePage' },
     { title: 'GPX路线', type: 'GeoPage' },
     { title: '运动实况', type: 'SportControlPage' },
@@ -212,6 +232,7 @@ export default struct HomeContent {
     { title: '获取运动子项排序', type: CommandTypes.SPORT_SUB },
     { title: '获取手表方向', type: CommandTypes.GET_DIRECTION_WATCH },
     { title: '获取手表传感器', type: CommandTypes.GET_SENSOR_WATCH },
+    { title: '设置手表传感器', type: 'setSensorWatch' },
     { title: '获取运动记录', type: CommandTypes.SPORT_RECORD },
     { title: '查询运动详情', type: CommandTypes.SPORT_DETAILS },
     { title: '获取HRV上传状态', type: CommandTypes.HRV_UPLOAD_STATUS },
@@ -413,7 +434,7 @@ export default struct HomeContent {
       case 'setWorldTime': {
         const operate = new ProtocolWorldTimeOperate()
         const item = new ProtocolWorldTimeItem()
-        item.cityName = stringToBytes('shenzheng')
+        item.cityName = stringToBytes('shenzhen')
         item.offestMin = 180
         operate.worldTimeItem.push(item)
         CreekManager.instance.setWorldTime(operate, (ok: boolean): void => {
@@ -442,17 +463,35 @@ export default struct HomeContent {
         break
       }
       case 'setScreen': {
-        const operate = new ProtocolScreenBrightnessOperate()
-        operate.operate = OperateType.SET
-        operate.level = 5
-        operate.levelFlag = true
-        CreekManager.instance.setScreen(operate, (ok: boolean): void => {
-          if (ok) {
-            ToastUtil.show('设置屏幕亮度成功')
+        CreekManager.instance.getScreen((reply: ProtocolScreenBrightnessInquireReply): void => {
+          const operate = new ProtocolScreenBrightnessOperate()
+          operate.operate = OperateType.SET
+          // funcTable bit1(steady)：支持常亮模式选择用 aodTimeSetting，否则用 aodSwitchFlag
+          const steady: boolean = (reply.funcTable & 0x02) !== 0
+          if (steady) {
+            const aod = new ProtocolScreenAodTimeSetting()
+            aod.mode = AodMode.INTELLIGENT_MODE
+            aod.startHour = 8
+            aod.startMinute = 0
+            aod.endHour = 10
+            aod.endMinute = 0
+            operate.aodTimeSetting = aod
+          } else {
+            operate.aodSwitchFlag = true
           }
+          operate.level = 100
+          operate.showInterval = 5
+          operate.levelFlag = true
+          CreekManager.instance.setScreen(operate, (ok: boolean): void => {
+            CreekLogger.info('CreekHost', `setScreen success: %{public}s`, `${ok}`)
+            ToastUtil.show(ok ? '设置屏幕亮度成功' : '设置屏幕亮度失败')
+          }, (code: number, message: string): void => {
+            CreekLogger.error('CreekHost', `setScreen failed: ${code}, %{public}s`, message)
+            ToastUtil.show('设置屏幕亮度失败')
+          })
         }, (code: number, message: string): void => {
-          CreekLogger.error('CreekHost', `setScreen failed: ${code}, %{public}s`, message)
-          ToastUtil.show('设置屏幕亮度失败')
+          CreekLogger.error('CreekHost', `getScreen failed: ${code}, %{public}s`, message)
+          ToastUtil.show('获取屏幕设置失败')
         })
         break
       }
@@ -463,13 +502,13 @@ export default struct HomeContent {
         item.id = 1
         item.startYear = 2026
         item.startMonth = 12
-        item.startDay = 3
+        item.startDay = 23
         item.startHour = 9
         item.startMinute = 0
         item.endYear = 2026
         item.endMonth = 12
-        item.endDay = 3
-        item.endHour = 10
+        item.endDay = 23
+        item.endHour = 18
         item.endMinute = 0
         item.repeatDate = RepeatCalendarDate.REPEAT_NULL
         item.repeatTime = RepeatCalendarTime.REPEAT_TIME_NULL
@@ -721,6 +760,90 @@ export default struct HomeContent {
         }, (code: number, message: string): void => {
           CreekLogger.error('CreekHost', `setMessageReply failed: ${code}, %{public}s`, message)
           ToastUtil.show('设置快捷回复失败')
+        })
+        return
+      }
+      case 'setSensorWatch': {
+        const model = new ProtocolWatchSensorsOperate()
+        model.heartRateAllSwitch = SwitchType.SWITCH_ON
+        model.bloodOxygenAllSwitch = SwitchType.SWITCH_ON
+        CreekManager.instance.setSensorWatch(model, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setSensorWatch success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置手表传感器成功' : '设置手表传感器失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setSensorWatch failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置手表传感器失败')
+        })
+        return
+      }
+      case 'setWater': {
+        const model = new ProtocolDrinkWaterOperate()
+        model.switchFlag = true
+        model.startHour = 8
+        model.startMinute = 0
+        model.endHour = 18
+        model.endMinute = 0
+        CreekManager.instance.setWater(model, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setWater success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置喝水提醒成功' : '设置喝水提醒失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setWater failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置喝水提醒失败')
+        })
+        return
+      }
+      case 'setMorning': {
+        const model = new ProtocolGoodMorningOperate()
+        model.switchFlag = true
+        model.startHour = 8
+        model.startMinute = 0
+        model.endHour = 9
+        model.endMinute = 0
+        model.repeat.push(true, true, true, true, true, true, true)
+        const encoded = new util.TextEncoder().encodeInto('早上好')
+        const content = new collections.Uint8Array(encoded.length)
+        for (let i: number = 0; i < encoded.length; i++) {
+          content[i] = encoded[i]
+        }
+        model.content.push(content)
+        CreekManager.instance.setMorning(model, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setMorning success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置早安问候成功' : '设置早安问候失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setMorning failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置早安问候失败')
+        })
+        return
+      }
+      case 'setMedicineRemind': {
+        const model = new ProtocolMedicineRemindOperate()
+        model.operate = OperateType.SET
+        model.switchFlag = true
+        model.startHour = 8
+        model.startMinute = 0
+        model.endHour = 20
+        model.endMinute = 0
+        model.repeat.push(true, true, true, true, true, true, true)
+        model.interval = 5
+        CreekManager.instance.setMedicineRemind(model, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setMedicineRemind success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置用药提醒成功' : '设置用药提醒失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setMedicineRemind failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置用药提醒失败')
+        })
+        return
+      }
+      case 'setVolumeAdjust': {
+        const model = new ProtocolVolumeAdjustOperate()
+        model.operate = OperateType.SET
+        model.ringtoneVolume = 60
+        CreekManager.instance.setVolumeAdjust(model, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setVolumeAdjust success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置音量成功' : '设置音量失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setVolumeAdjust failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置音量失败')
         })
         return
       }
