@@ -19,7 +19,9 @@ import {
   ScanDevice,
   SwitchType,
   ProtocolDeviceTimeInquireReply,
+  ProtocolExerciseHeartRateZoneInquireReply,
   ProtocolMessageNotifySwitchInquireReply,
+  ProtocolMessageReplyListInquireReply,
 } from 'mylibrary';
 import { CommonUtils } from '../utils/CommonUtils';
 
@@ -129,6 +131,11 @@ export default struct GetDetailPage {
         return
       case CommandTypes.HEART_RATE_DATA:
         CreekManager.instance.getHeartRateData(startTime, endTime, success, failure)
+        return
+      case CommandTypes.GET_SPORT_HEART_RATE:
+        CreekManager.instance.getSportHeartRate((data: ProtocolExerciseHeartRateZoneInquireReply): void => {
+          success(data as Object)
+        }, failure)
         return
       case CommandTypes.STRESS_DATA:
         CreekManager.instance.getStressData(startTime, endTime, success, failure)

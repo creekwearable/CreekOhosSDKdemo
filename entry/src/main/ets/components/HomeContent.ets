@@ -40,6 +40,7 @@ import {
   ProtocolLanguageOperate,
   ProtocolMessageNotifyData,
   ProtocolMessageNotifySwitch,
+  ProtocolMessageReplyListOperate,
   ProtocolMenstrualPeriodSet,
   ProtocolMenstrualRecord,
   ProtocolMenstruationOperate,
@@ -85,7 +86,7 @@ const DIRECT_COMMAND_TYPES: string[] = [
   'setDisturb', 'setNewDisturb', 'setContacts', 'setContactsSos', 'setCall', 'setHealthyMonitor', 'setWorldTime',
   'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
   'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', 'setHotKey', 'setCard', 'setWeather', 'setMessageOnOff',
-  'setMessageApp', CommandTypes.BLUETOOTH_STATUS,
+  'setMessageApp', 'setMessageReply', CommandTypes.BLUETOOTH_STATUS,
   CommandTypes.FIRMWARE_RECONNECT
 ]
 
@@ -138,8 +139,8 @@ export default struct HomeContent {
     { title: '查询 App 消息提醒', type: CommandTypes.MESSAGE_APP },
     { title: '查询快捷回复列表', type: CommandTypes.MESSAGE_REPLY },
     { title: '查询支持的消息类型', type: CommandTypes.MESSAGE_TYPE },
-    { title: '获取通话', type: CommandTypes.CALL },
-    { title: '设置通话', type: 'setCall' },
+    { title: '获取来电提醒配置', type: CommandTypes.CALL },
+    { title: '设置来电提醒配置', type: 'setCall' },
     { title: '获取健康监测', type: CommandTypes.HEALTHY_MONITOR },
     { title: '设置健康监测', type: 'setHealthyMonitor' },
     { title: '获取世界时钟', type: CommandTypes.WORLD_CLOCK },
@@ -159,6 +160,9 @@ export default struct HomeContent {
     { title: '获取消息开关', type: CommandTypes.MESSAGE_ON_OFF },
     { title: '设置消息开关', type: 'setMessageOnOff' },
     { title: '消息内容发送', type: 'setMessageApp' },
+    { title: '设置快捷回复', type: 'setMessageReply' },
+    { title: '心率区间设置', type: 'HeartRateZonePage' },
+    { title: '获取心率区间', type: CommandTypes.GET_SPORT_HEART_RATE },
     { title: '设置日程', type: 'setCalendar' },
     { title: '设置音乐', type: 'setMusic' },
     { title: '获取健康快照', type: CommandTypes.HEALTH_SNAPSHOT },
@@ -703,6 +707,20 @@ export default struct HomeContent {
         }, (code: number, message: string): void => {
           CreekLogger.error('CreekHost', `setMessageApp failed: ${code}, %{public}s`, message)
           ToastUtil.show('消息内容发送失败')
+        })
+        return
+      }
+      case 'setMessageReply': {
+        const model = new ProtocolMessageReplyListOperate()
+        model.operate = OperateType.SET
+        model.callingReplyItems.push(stringToBytes('hello11111'))
+        model.msgReplyItems.push(stringToBytes('hello22222'))
+        CreekManager.instance.setMessageReply(model, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setMessageReply success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置快捷回复成功' : '设置快捷回复失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setMessageReply failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置快捷回复失败')
         })
         return
       }

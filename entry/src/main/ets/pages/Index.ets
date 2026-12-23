@@ -35,6 +35,7 @@ import RingtonePage from '../components/RingtonePage';
 import CustomFocusModePage from '../components/CustomFocusModePage';
 import CustomFocusModeEditPage from '../components/CustomFocusModeEditPage';
 import SportAdjustPage from '../components/SportAdjustPage';
+import HeartRateZonePage from '../components/HeartRateZonePage';
 import AiFeatureConfigPage from '../components/AiFeatureConfigPage';
 import HealthMonitorOperatePage from '../components/HealthMonitorOperatePage';
 import DialListPage from '../components/DialListPage';
@@ -294,6 +295,8 @@ struct Index {
         CustomFocusModeEditPage({ pathStack: $pathStack })
       } else if (name === 'SportAdjustPage') {
         SportAdjustPage()
+      } else if (name === 'HeartRateZonePage') {
+        HeartRateZonePage()
       } else if (name === 'AiFeatureConfigPage') {
         AiFeatureConfigPage()
       } else if (name === 'HealthMonitorOperatePage') {
