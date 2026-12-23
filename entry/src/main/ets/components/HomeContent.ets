@@ -129,6 +129,7 @@ export default struct HomeContent {
     { title: '设置用药提醒', type: 'setMedicineRemind' },
     { title: '设置音量', type: 'setVolumeAdjust' },
     { title: '系统操作', type: 'SystemPage' },
+    { title: '删除运动记录', type: 'DelSportRecordPage' },
     { title: '查询智能补水', type: CommandTypes.HYDRATE_ASSISTANT },
     { title: '查询智能补水配置', type: CommandTypes.HYDRATE_ASSISTANT_CONFIG },
     { title: '设置闹钟', type: 'AlarmPage' },

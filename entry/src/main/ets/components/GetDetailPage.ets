@@ -124,13 +124,13 @@ export default struct GetDetailPage {
         CreekManager.instance.getHealthSnapshot(1, 20, success, failure)
         return
       case CommandTypes.ACTIVITY_DATA:
-        CreekManager.instance.getActivityData(startTime, endTime, success, failure)
+        CreekManager.instance.getActivityTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.SLEEP_DATA:
-        CreekManager.instance.getSleepData(startTime, endTime, success, failure)
+        CreekManager.instance.getSleepTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.HEART_RATE_DATA:
-        CreekManager.instance.getHeartRateData(startTime, endTime, success, failure)
+        CreekManager.instance.getHeartRateTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.GET_SPORT_HEART_RATE:
         CreekManager.instance.getSportHeartRate((data: ProtocolExerciseHeartRateZoneInquireReply): void => {
@@ -138,19 +138,19 @@ export default struct GetDetailPage {
         }, failure)
         return
       case CommandTypes.STRESS_DATA:
-        CreekManager.instance.getStressData(startTime, endTime, success, failure)
+        CreekManager.instance.getStressTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.SPO_DATA:
-        CreekManager.instance.getSpoData(startTime, endTime, success, failure)
+        CreekManager.instance.getSpoTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.HRV_DATA:
-        CreekManager.instance.getHrvData(startTime, endTime, success, failure)
+        CreekManager.instance.getHrvTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.NOISE_DATA:
-        CreekManager.instance.getNoiseData(startTime, endTime, success, failure)
+        CreekManager.instance.getNoiseTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.RESPIRATORY_DATA:
-        CreekManager.instance.getRespiratoryData(startTime, endTime, success, failure)
+        CreekManager.instance.getRespiratoryTimeData(startTime, endTime, success, failure)
         return
       case CommandTypes.TEMPERATURE_DATA:
         CreekManager.instance.getTemperatureData(startTime, endTime, success, failure)
