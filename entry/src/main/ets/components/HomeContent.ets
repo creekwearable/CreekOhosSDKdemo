@@ -17,7 +17,6 @@ import {
   Language,
   Long2sPressType,
   MessageRemindType,
-  MusicStatus,
   NotifyOsPlatform,
   NotifyType,
   QuickCardType,
@@ -49,7 +48,6 @@ import {
   ProtocolMenstrualPeriodSet,
   ProtocolMenstrualRecord,
   ProtocolMenstruationOperate,
-  ProtocolMusicControlOperate,
   ProtocolQuickCardInquireReply,
   ProtocolQuickCardOperate,
   ProtocolScreenAodTimeSetting,
@@ -93,7 +91,7 @@ function stringToBytes(text: string): collections.Uint8Array {
 const DIRECT_COMMAND_TYPES: string[] = [
   'setTime', CommandTypes.BIND_DEVICE, 'unbind', 'setWatchDial', 'delWatchDial', 'setLanguage',
   'setDisturb', 'setNewDisturb', 'setContacts', 'setContactsSos', 'setCall', 'setHealthyMonitor', 'setWorldTime',
-  'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
+  'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
   'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', 'setHotKey', 'setCard', 'setWeather', 'setMessageOnOff',
   'setMessageApp', 'setMessageReply', 'setSensorWatch', 'setWater', 'setMorning', 'setMedicineRemind',
   'setVolumeAdjust', 'externalConnect',
@@ -187,7 +185,7 @@ export default struct HomeContent {
     { title: '获取心率区间', type: CommandTypes.GET_SPORT_HEART_RATE },
     {title:'获取血压数据',type:CommandTypes.BLOOD_PRESSURE},
     { title: '设置日程', type: 'setCalendar' },
-    { title: '音乐控制', type: 'setMusic' },
+    { title: '音乐控制', type: 'MusicControlPage' },
     { title: '获取健康快照', type: CommandTypes.HEALTH_SNAPSHOT },
     { title: '设置数据库用户ID', type: 'setDBUser' },
     { title: '获取活动数据', type: CommandTypes.ACTIVITY_DATA },
@@ -545,25 +543,6 @@ export default struct HomeContent {
         }, (code: number, message: string): void => {
           CreekLogger.error('CreekHost', `setFocus failed: ${code}, %{public}s`, message)
           ToastUtil.show(`设置专注模式失败(${code}): ${message}`)
-        })
-        break
-      }
-      case 'setMusic': {
-        const operate = new ProtocolMusicControlOperate()
-        operate.switchFlag = true
-        operate.status = MusicStatus.MUSIC_STATUS_PLAY
-        operate.curTime = 0
-        operate.totalTime = 60
-        operate.volume = 5
-        operate.musicName = stringToBytes('hello')
-        operate.singerName = stringToBytes('Haha')
-        CreekManager.instance.setMusic(operate, (ok: boolean): void => {
-          if (ok) {
-            ToastUtil.show('设置音乐成功')
-          }
-        }, (code: number, message: string): void => {
-          CreekLogger.error('CreekHost', `setMusic failed: ${code}, %{public}s`, message)
-          ToastUtil.show('设置音乐失败')
         })
         break
       }

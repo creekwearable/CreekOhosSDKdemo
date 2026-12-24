@@ -1,4 +1,6 @@
 import { LengthMetrics } from '@kit.ArkUI';
+import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
+import { geoLocationManager } from '@kit.LocationKit';
 import { ColorUtils } from '../utils/ColorUtils';
 import { ToastUtil } from '../utils/ToastUtil';
 import {
@@ -285,6 +287,13 @@ export default struct SportControlPage {
   @State private rawText: string = '等待设备推送实况数据...'
   @State private lastUpdate: string = '--:--:--'
   @State private sending: boolean = false
+  /** 持续定位缓存的最新位置 */
+  private latestLocation: geoLocationManager.Location | null = null
+  private gpsTracking: boolean = false
+  private readonly gpsLocationCallback: (location: geoLocationManager.Location) => void =
+    (location: geoLocationManager.Location): void => {
+      this.latestLocation = location
+    }
 
   private readonly actionTypes: number[] = [
     ActionType.ACTION_NULL,
@@ -424,9 +433,7 @@ export default struct SportControlPage {
   private applyGpsEvent(event: SdkEvent): void {
     const model = event.model as SportGpsListenEventModel | null
     if (model !== null && model.data !== undefined) {
-      if (model.data.gpsOperate === GpsOperateType.GPS_INFO_INQUIRE) {
-        CreekManager.instance.setSportGps(true)
-      }
+      this.handleGpsOperate(model.data.gpsOperate)
       return
     }
     const bytes = this.eventBytes(event)
@@ -435,12 +442,123 @@ export default struct SportControlPage {
     }
     try {
       const data = ProtocolExerciseGpsInfo.decode(bytes)
-      if (data.gpsOperate === GpsOperateType.GPS_INFO_INQUIRE) {
-        CreekManager.instance.setSportGps(true)
-      }
+      this.handleGpsOperate(data.gpsOperate)
     } catch (error) {
       CreekLogger.error('SportControlPage', `decode gps event failed: %{public}s`, `${error}`)
     }
+  }
+
+  /** 按 gpsOperate 分发，对应 Swift sportGpsListenCallback 的三个分支 */
+  private handleGpsOperate(gpsOperate: number): void {
+    switch (gpsOperate) {
+      case GpsOperateType.GPS_INFO_INQUIRE:
+        this.replyGpsPermission()
+        break
+      case GpsOperateType.GPS_INFO_REQUEST:
+        this.replyGpsLocation()
+        break
+      case GpsOperateType.GPS_INFO_END:
+        this.stopGpsTracking()
+        break
+      default:
+        break
+    }
+  }
+
+  /** 检查并申请定位权限 */
+  private async ensureLocationPermission(): Promise<boolean> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext
+      const atManager = abilityAccessCtrl.createAtManager()
+      const permissions: Array<Permissions> = [
+        'ohos.permission.APPROXIMATELY_LOCATION',
+        'ohos.permission.LOCATION'
+      ]
+      const result = await atManager.requestPermissionsFromUser(context, permissions)
+      let granted: boolean = true
+      for (const item of result.authResults) {
+        if (item !== 0) {
+          granted = false
+        }
+      }
+      return granted
+    } catch (error) {
+      CreekLogger.error('SportControlPage', `request location permission failed: %{public}s`, `${error}`)
+      return false
+    }
+  }
+
+  /** GPS_INFO_INQUIRE：仅回报定位权限状态（0 未开启 / 1 已开启），不带坐标 */
+  private async replyGpsPermission(): Promise<void> {
+    const granted = await this.ensureLocationPermission()
+    CreekLogger.info('SportControlPage', `GPS_INFO_INQUIRE gpsPermission=${granted}`)
+    CreekManager.instance.setSportGps(granted)
+  }
+
+  /** 开启持续定位，缓存最新位置供 GPS_INFO_REQUEST 使用 */
+  private startGpsTracking(): void {
+    if (this.gpsTracking) {
+      return
+    }
+    try {
+      const request: geoLocationManager.LocationRequest = {
+        priority: geoLocationManager.LocationRequestPriority.ACCURACY,
+        timeInterval: 1000
+      }
+      geoLocationManager.on('locationChange', request, this.gpsLocationCallback)
+      this.gpsTracking = true
+      CreekLogger.info('SportControlPage', 'start continuous location tracking')
+    } catch (error) {
+      CreekLogger.error('SportControlPage', `start location tracking failed: %{public}s`, `${error}`)
+    }
+  }
+
+  /** GPS_INFO_END：关闭持续定位 */
+  private stopGpsTracking(): void {
+    if (this.gpsTracking) {
+      try {
+        geoLocationManager.off('locationChange', this.gpsLocationCallback)
+      } catch (error) {
+        CreekLogger.error('SportControlPage', `stop location tracking failed: %{public}s`, `${error}`)
+      }
+      this.gpsTracking = false
+    }
+    this.latestLocation = null
+    CreekLogger.info('SportControlPage', 'GPS_INFO_END, stop continuous location tracking')
+  }
+
+  /**
+   * GPS_INFO_REQUEST：开启持续定位并回传最新坐标（固件每秒请求一次）。
+   * 经纬度 ×1000000，精度 ×100（米×100），与 Swift/Flutter GPSModel 一致；
+   * 定位不可用时回退到 Swift 示例坐标。
+   */
+  private async replyGpsLocation(): Promise<void> {
+    const granted = await this.ensureLocationPermission()
+    if (granted) {
+      this.startGpsTracking()
+    }
+    let latitude: number = 0
+    let longitude: number = 0
+    let accuracy: number = 0
+    let gotLocation: boolean = false
+    try {
+      const location = this.latestLocation ?? await geoLocationManager.getCurrentLocation()
+      latitude = Math.round(location.latitude * 1000000)
+      longitude = Math.round(location.longitude * 1000000)
+      accuracy = Math.round(location.accuracy * 100)
+      gotLocation = true
+    } catch (error) {
+      CreekLogger.error('SportControlPage', `get phone gps failed: %{public}s`, `${error}`)
+    }
+    if (!gotLocation) {
+      latitude = Math.round(22.312653 * 1000000)
+      longitude = Math.round(114.027986 * 1000000)
+      accuracy = Math.round(8.00 * 100)
+      CreekLogger.info('SportControlPage', 'gps fallback to sample coordinate')
+    }
+    CreekLogger.info('SportControlPage',
+      `GPS_INFO_REQUEST: lat=${latitude}, lon=${longitude}, acc=${accuracy}, real=${gotLocation}`)
+    CreekManager.instance.setSportGps(true, latitude, longitude, accuracy)
   }
 
   aboutToAppear(): void {
@@ -462,6 +580,7 @@ export default struct SportControlPage {
 
   aboutToDisappear(): void {
     CreekManager.instance.offSdkEvent(this.sdkListener)
+    this.stopGpsTracking()
   }
 
   private now(): string {
