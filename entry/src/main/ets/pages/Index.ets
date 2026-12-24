@@ -20,6 +20,7 @@ import CallPhonePage from '../components/CallPhonePage';
 import MusicPage from '../components/MusicPage';
 import SystemPage from '../components/SystemPage';
 import DelSportRecordPage from '../components/DelSportRecordPage';
+import DialPathParsePage from '../components/DialPathParsePage';
 import SportCoursePage from '../components/SportCoursePage';
 import GeoPage from '../components/GeoPage';
 import SportControlPage from '../components/SportControlPage';
@@ -269,6 +270,8 @@ struct Index {
         SystemPage()
       } else if (name === 'DelSportRecordPage') {
         DelSportRecordPage()
+      } else if (name === 'DialPathParsePage') {
+        DialPathParsePage()
       } else if (name === 'SportCoursePage') {
         SportCoursePage()
       } else if (name === 'GeoPage') {

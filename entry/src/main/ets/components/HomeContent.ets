@@ -96,7 +96,7 @@ const DIRECT_COMMAND_TYPES: string[] = [
   'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setMusic', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
   'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', 'setHotKey', 'setCard', 'setWeather', 'setMessageOnOff',
   'setMessageApp', 'setMessageReply', 'setSensorWatch', 'setWater', 'setMorning', 'setMedicineRemind',
-  'setVolumeAdjust',
+  'setVolumeAdjust', 'externalConnect',
   CommandTypes.BLUETOOTH_STATUS,
   CommandTypes.FIRMWARE_RECONNECT
 ]
@@ -107,6 +107,8 @@ export default struct HomeContent {
   @Link boundDevice: ScanDevice | null
   @Link keyword: string
   @Link pathStack: NavPathStack
+  @State private showExternalConnectDialog: boolean = false
+  @State private externalConnectId: string = ''
   private commands: GetCommandItem[] = [
     { title: '手势控制', type: 'GestureControlPage' },
     { title: '小澈后台管理OTA文件', type: 'OtaUpdateServicePage' },
@@ -130,6 +132,7 @@ export default struct HomeContent {
     { title: '设置音量', type: 'setVolumeAdjust' },
     { title: '系统操作', type: 'SystemPage' },
     { title: '删除运动记录', type: 'DelSportRecordPage' },
+    { title: '表盘目录解析示例', type: 'DialPathParsePage' },
     { title: '查询智能补水', type: CommandTypes.HYDRATE_ASSISTANT },
     { title: '查询智能补水配置', type: CommandTypes.HYDRATE_ASSISTANT_CONFIG },
     { title: '设置闹钟', type: 'AlarmPage' },
@@ -264,7 +267,8 @@ export default struct HomeContent {
     { title: '获取睡眠上传天数', type: CommandTypes.SLEEP_UPLOAD_DAYS },
     { title: '原始数据库查询', type: CommandTypes.RAW_QUERY_DB },
     { title: 'bluetoothStatus', type: CommandTypes.BLUETOOTH_STATUS },
-    { title: 'firmwareReconnect', type: CommandTypes.FIRMWARE_RECONNECT }
+    { title: 'firmwareReconnect', type: CommandTypes.FIRMWARE_RECONNECT },
+    { title: 'externalConnect', type: 'externalConnect' }
   ]
 
   /** 打开扫描页 */
@@ -869,6 +873,10 @@ export default struct HomeContent {
         })
         return
       }
+      case 'externalConnect':
+        this.externalConnectId = this.boundDevice?.device?.id ?? this.boundDevice?.macAddress ?? ''
+        this.showExternalConnectDialog = true
+        return
       default:
         CreekLogger.info('CreekHost', 'unknown direct command: %{public}s', type)
     }
@@ -885,9 +893,9 @@ export default struct HomeContent {
     })
   }
 
-  /** 命令项点击拦截：未连接时只提示，不进入具体功能 */
+  /** 命令项点击拦截：未连接时只提示，externalConnect 用于建立连接故放行 */
   private onCommandItemClick(item: GetCommandItem): void {
-    if (!this.isConnected) {
+    if (!this.isConnected && item.type !== 'externalConnect') {
       ToastUtil.show('先连接设备再试')
       return
     }
@@ -916,10 +924,72 @@ export default struct HomeContent {
     }
   }
 
-  build() {
+  /** 外部连接设备 ID 输入弹窗 */
+  @Builder
+  ExternalConnectDialog() {
     Column() {
-      Row() {
-        Text('Creek Tool')
+      Column() {
+        Text('外部连接设备')
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(ColorUtils.TEXT_PRIMARY)
+          .alignSelf(ItemAlign.Start)
+        Text('输入设备 ID 或 MAC，连接状态通过回调返回')
+          .fontSize(12)
+          .fontColor(ColorUtils.TEXT_SECONDARY)
+          .alignSelf(ItemAlign.Start)
+          .margin({ top: 6 })
+        TextInput({ text: this.externalConnectId, placeholder: '设备 ID / MAC' })
+          .width('100%')
+          .margin({ top: 14 })
+          .onChange((value: string): void => {
+            this.externalConnectId = value
+          })
+        Row() {
+          Button('取消')
+            .layoutWeight(1)
+            .onClick(() => {
+              this.showExternalConnectDialog = false
+            })
+          Button('连接')
+            .layoutWeight(1)
+            .margin({ left: 12 })
+            .onClick(() => {
+              const id: string = this.externalConnectId.trim()
+              this.showExternalConnectDialog = false
+              if (id.length === 0) {
+                ToastUtil.show('请输入设备 ID')
+                return
+              }
+              CreekLogger.info('CreekHost', `externalConnect id: %{public}s`, id)
+              CreekManager.instance.externalConnect(id, (connected: boolean): void => {
+                CreekLogger.info('CreekHost', `externalConnect state: %{public}s`, `${connected}`)
+                ToastUtil.show(connected ? '外部连接成功' : '外部连接断开')
+              })
+            })
+        }
+        .width('100%')
+        .margin({ top: 18 })
+      }
+      .width('86%')
+      .padding(20)
+      .backgroundColor(ColorUtils.WHITE)
+      .borderRadius(16)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor(ColorUtils.OVERLAY_MASK)
+    .onClick(() => {
+      this.showExternalConnectDialog = false
+    })
+  }
+
+  build() {
+    Stack() {
+      Column() {
+        Row() {
+          Text('Creek Tool')
           .fontSize(30)
           .fontWeight(FontWeight.Bold)
           .layoutWeight(1)
@@ -992,14 +1062,20 @@ export default struct HomeContent {
       .width('100%')
       .layoutWeight(1)
       .margin({ top: 10 })
+      }
+      .width('100%')
+      .height('100%')
+      .padding({
+        left: 16,
+        right: 16,
+        top: 8,
+        bottom: 8
+      })
+      if (this.showExternalConnectDialog) {
+        this.ExternalConnectDialog()
+      }
     }
     .width('100%')
     .height('100%')
-    .padding({
-      left: 16,
-      right: 16,
-      top: 8,
-      bottom: 8
-    })
   }
 }

@@ -33,7 +33,8 @@ export default struct DialListPage {
     new DialItem('fun061101_03', 'fun061101_03', 'fun061101_03'),
     new DialItem('fun_061211_05_2', 'fun_061211_05_2', 'fun_061211_05_2'),
     new DialItem('act06_1201_03', 'act06_1201_03', 'act06_1201_03'),
-    new DialItem('1A00286TITN25@LC', '1A00286TITN25@LC', '1A00286TITN25@LC')
+    new DialItem('1A00286TITN25@LC', '1A00286TITN25@LC', '1A00286TITN25@LC'),
+    new DialItem('photo', 'photo', 'photo')
   ]
   private squareDials: DialItem[] = [
     new DialItem('acti06_2', 'acti06_2', 'acti06_2', true),

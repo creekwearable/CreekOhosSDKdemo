@@ -242,8 +242,8 @@ export default struct PhotoDialPage {
       ToastUtil.show('模板尚未解析完成')
       return
     }
-    if (model.photoImagePaths.length >= 3) {
-      ToastUtil.show('最多支持三张照片')
+    if (model.photoImagePaths.length >= 2) {
+      ToastUtil.show('最多支持2张照片')
       return
     }
     try {
