@@ -197,6 +197,7 @@ export default struct HomeContent {
     { title: '获取运动数据', type: CommandTypes.SPORT_DATA },
     { title: '更新上传状态', type: 'updateDBUploadStatus' },
     { title: '拨打电话', type: 'CallPhonePage' },
+    { title: '手表来电与状态', type: 'CallStatusPage' },
     { title: '音乐上传', type: 'MusicPage' },
     { title: '音乐列表', type: CommandTypes.MUSIC_LIST },
     { title: '运动课程', type: 'SportCoursePage' },

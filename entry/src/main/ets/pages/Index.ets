@@ -17,6 +17,7 @@ import SyncPage from '../components/SyncPage';
 import ContactPage from '../components/ContactPage';
 import MessagePage from '../components/MessagePage';
 import CallPhonePage from '../components/CallPhonePage';
+import CallStatusPage from '../components/CallStatusPage';
 import MusicPage from '../components/MusicPage';
 import MusicControlPage from '../components/MusicControlPage';
 import SystemPage from '../components/SystemPage';
@@ -265,6 +266,8 @@ struct Index {
         MessagePage()
       } else if (name === 'CallPhonePage') {
         CallPhonePage()
+      } else if (name === 'CallStatusPage') {
+        CallStatusPage()
       } else if (name === 'MusicPage') {
         MusicPage()
       } else if (name === 'SystemPage') {
