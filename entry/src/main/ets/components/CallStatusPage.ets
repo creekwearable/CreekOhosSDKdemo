@@ -34,8 +34,8 @@ function callStatusName(status: number): string {
 
 @Component
 export default struct CallStatusPage {
-  @State private contactName: string = 'bean'
-  @State private phoneNumber: string = '12345678912'
+  @State private contactName: string = 'Zhangsan'
+  @State private phoneNumber: string = '18300000000'
   @State private autoReject: boolean = true
   @State private lastStatus: string = '未收到'
   @State private logText: string = ''
@@ -105,19 +105,6 @@ export default struct CallStatusPage {
   build() {
     Scroll() {
       Column() {
-        Text('手表来电与状态')
-          .fontSize(18)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(ColorUtils.TEXT_PRIMARY)
-          .alignSelf(ItemAlign.Start)
-          .margin({ top: 12, bottom: 8 })
-
-        Text('流程：下发来电提醒 → 监听 callStatusUpdate（RECEIVED_CALL）→ 下发通话状态（REJECT_CALL）')
-          .fontSize(12)
-          .fontColor(ColorUtils.TEXT_TERTIARY)
-          .alignSelf(ItemAlign.Start)
-          .margin({ bottom: 12 })
-
         Column() {
           Text('模拟来电提醒 (setReminderCall)')
             .fontSize(15)

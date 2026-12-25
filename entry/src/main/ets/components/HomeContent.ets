@@ -183,7 +183,7 @@ export default struct HomeContent {
     { title: '设置快捷回复', type: 'setMessageReply' },
     { title: '心率区间设置', type: 'HeartRateZonePage' },
     { title: '获取心率区间', type: CommandTypes.GET_SPORT_HEART_RATE },
-    {title:'获取血压数据',type:CommandTypes.BLOOD_PRESSURE},
+    { title: '获取血压数据', type: CommandTypes.BLOOD_PRESSURE },
     { title: '设置日程', type: 'setCalendar' },
     { title: '音乐控制', type: 'MusicControlPage' },
     { title: '获取健康快照', type: CommandTypes.HEALTH_SNAPSHOT },
@@ -724,7 +724,7 @@ export default struct HomeContent {
         operate.notifyFlag = NotifyType.ALLOW
         operate.remindType = MessageRemindType.Wechat
         operate.contactText = stringToBytes('Zhangsan')
-        operate.msgContent = stringToBytes('nihao')
+        operate.msgContent = stringToBytes(`nihao ${Date.now()}`)
         CreekManager.instance.setMessageApp(operate, (ok: boolean): void => {
           CreekLogger.info('CreekHost', `setMessageApp success: %{public}s`, `${ok}`)
           ToastUtil.show(ok ? '消息内容发送成功' : '消息内容发送失败')
@@ -970,78 +970,78 @@ export default struct HomeContent {
       Column() {
         Row() {
           Text('Creek Tool')
-          .fontSize(30)
-          .fontWeight(FontWeight.Bold)
-          .layoutWeight(1)
-          .padding({ left: 4, bottom: 16 })
+            .fontSize(30)
+            .fontWeight(FontWeight.Bold)
+            .layoutWeight(1)
+            .padding({ left: 4, bottom: 16 })
+          Stack() {
+            SymbolGlyph($r('sys.symbol.device_2'))
+              .fontSize(22)
+              .fontColor([ColorUtils.BLACK])
+          }
+          .width(34)
+          .height(34)
+          .margin({ bottom: 16, right: 4 })
+          .onClick((): void => {
+            this.pathStack.pushPath({ name: 'DeviceManagementPage' })
+          })
+        }
+        .width('100%')
+
+        Row() {
+          Text(' Devices').fontSize(20).fontColor(ColorUtils.WHITE).layoutWeight(1)
+          Circle()
+            .width(10)
+            .height(10)
+            .fill(this.isConnected ? ColorUtils.STATE_CONNECTED : ColorUtils.STATE_DISCONNECTED)
+            .margin({ right: 10 })
+          Column() {
+            Text(this.boundDevice === null
+              ? '未连接设备'
+              : (this.boundDevice.device?.name ?? this.boundDevice.macAddress ?? '已绑定设备'))
+              .fontSize(18)
+              .fontColor(ColorUtils.WHITE)
+            Text(this.boundDevice === null ? '' : (this.boundDevice.macAddress ?? ''))
+              .fontSize(12)
+              .fontColor(ColorUtils.TEXT_ON_DARK_SECONDARY)
+              .margin({ top: 4 })
+            Text(this.boundDevice === null ? '' : (this.boundDevice.device?.id ?? ''))
+              .fontSize(10)
+              .fontColor(ColorUtils.TEXT_ON_DARK_SECONDARY)
+              .margin({ top: 4 })
+          }
+          .alignItems(HorizontalAlign.End)
+        }
+        .width('100%')
+        .padding(10)
+        .backgroundColor(ColorUtils.HEADER_DARK)
+        .borderRadius(10)
+        .hitTestBehavior(HitTestMode.Block)
+        .onClick(() => this.goScan())
+
+        TextInput({ placeholder: '搜索功能名称' })
+          .width('100%')
+          .margin({ top: 10, bottom: 5 })
+          .onChange((value: string): void => {
+            this.keyword = value
+          })
+
         Stack() {
-          SymbolGlyph($r('sys.symbol.device_2'))
-            .fontSize(22)
-            .fontColor([ColorUtils.BLACK])
-        }
-        .width(34)
-        .height(34)
-        .margin({ bottom: 16, right: 4 })
-        .onClick((): void => {
-          this.pathStack.pushPath({ name: 'DeviceManagementPage' })
-        })
-      }
-      .width('100%')
+          List() {
+            ForEach(this.filteredCommands(), (item: GetCommandItem): void => {
+              ListItem() {
+                this.CommandListItem(item)
+              }.margin({ bottom: 5 })
+            }, (item: GetCommandItem): string => item.title)
+          }
+          .width('100%')
+          .height('100%')
 
-      Row() {
-        Text(' Devices').fontSize(20).fontColor(ColorUtils.WHITE).layoutWeight(1)
-        Circle()
-          .width(10)
-          .height(10)
-          .fill(this.isConnected ? ColorUtils.STATE_CONNECTED : ColorUtils.STATE_DISCONNECTED)
-          .margin({ right: 10 })
-        Column() {
-          Text(this.boundDevice === null
-            ? '未连接设备'
-            : (this.boundDevice.device?.name ?? this.boundDevice.macAddress ?? '已绑定设备'))
-            .fontSize(18)
-            .fontColor(ColorUtils.WHITE)
-          Text(this.boundDevice === null ? '' : (this.boundDevice.macAddress ?? ''))
-            .fontSize(12)
-            .fontColor(ColorUtils.TEXT_ON_DARK_SECONDARY)
-            .margin({ top: 4 })
-          Text(this.boundDevice === null ? '' : (this.boundDevice.device?.id ?? ''))
-            .fontSize(10)
-            .fontColor(ColorUtils.TEXT_ON_DARK_SECONDARY)
-            .margin({ top: 4 })
-        }
-        .alignItems(HorizontalAlign.End)
-      }
-      .width('100%')
-      .padding(10)
-      .backgroundColor(ColorUtils.HEADER_DARK)
-      .borderRadius(10)
-      .hitTestBehavior(HitTestMode.Block)
-      .onClick(() => this.goScan())
-
-      TextInput({ placeholder: '搜索功能名称' })
-        .width('100%')
-        .margin({ top: 10, bottom: 5 })
-        .onChange((value: string): void => {
-          this.keyword = value
-        })
-
-      Stack() {
-        List() {
-          ForEach(this.filteredCommands(), (item: GetCommandItem): void => {
-            ListItem() {
-              this.CommandListItem(item)
-            }.margin({ bottom: 5 })
-          }, (item: GetCommandItem): string => item.title)
+          this.CommandListMask()
         }
         .width('100%')
-        .height('100%')
-
-        this.CommandListMask()
-      }
-      .width('100%')
-      .layoutWeight(1)
-      .margin({ top: 10 })
+        .layoutWeight(1)
+        .margin({ top: 10 })
       }
       .width('100%')
       .height('100%')
@@ -1051,6 +1051,7 @@ export default struct HomeContent {
         top: 8,
         bottom: 8
       })
+
       if (this.showExternalConnectDialog) {
         this.ExternalConnectDialog()
       }
