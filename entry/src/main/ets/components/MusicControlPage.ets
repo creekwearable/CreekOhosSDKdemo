@@ -4,6 +4,7 @@ import { ColorUtils } from '../utils/ColorUtils'
 import { CommonUtils } from '../utils/CommonUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import {
+  CommandTypes,
   CreekLogger,
   CreekManager,
   EventIdType,
@@ -34,7 +35,7 @@ export default struct MusicControlPage {
   @State private noticeEventText: string = ''
 
   private readonly sdkListener: SdkEventListener = (event: SdkEvent): void => {
-    if (event.method !== 'noticeUpdate') {
+    if (event.method !== CommandTypes.SDK_EVENT_NOTICE_UPDATE) {
       return
     }
     const model = event.model as NoticeUpdateEventModel | null

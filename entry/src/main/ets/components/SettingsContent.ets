@@ -6,6 +6,8 @@ import Want from '@ohos.app.ability.Want';
 import wantConstant from '@ohos.ability.wantConstant';
 import fileUri from '@ohos.file.fileuri';
 import fileIo from '@ohos.file.fs';
+import buffer from '@ohos.buffer';
+import bundleManager from '@ohos.bundle.bundleManager';
 import { CreekLogger, CreekManager } from 'mylibrary';
 
 @Component
@@ -13,6 +15,27 @@ export default struct SettingsContent {
   @State logPath: string = ''
   @State firmwareLogPath: string = ''
   @State busy: boolean = false
+  @State demoVersion: string = ''
+  @State libraryVersion: string = ''
+
+  aboutToAppear(): void {
+    try {
+      const info = bundleManager.getBundleInfoForSelfSync(
+        bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION)
+      this.demoVersion = `${info.versionName} (${info.versionCode})`
+    } catch (error) {
+      CreekLogger.warn('SettingsContent', `read demo version failed: %{public}s`, `${error}`)
+    }
+    try {
+      const context = getContext(this) as common.UIAbilityContext
+      const rawBytes: Uint8Array = context.resourceManager.getRawFileContentSync('build_version.json')
+      const rawText: string = buffer.from(rawBytes).toString('utf8')
+      const config = JSON.parse(rawText) as Record<string, Object>
+      this.libraryVersion = config['mylibrary'] as string
+    } catch (error) {
+      CreekLogger.warn('SettingsContent', `read library version failed: %{public}s`, `${error}`)
+    }
+  }
 
   /** 分享 App 日志 */
   private shareLog(): void {
@@ -92,6 +115,37 @@ export default struct SettingsContent {
   }
 
   @Builder
+  versionRow(): void {
+    Column() {
+      Row() {
+        Text('Demo 版本号')
+          .fontSize(16)
+          .layoutWeight(1)
+        Text(this.demoVersion)
+          .fontSize(14)
+          .fontColor(ColorUtils.TEXT_SECONDARY)
+      }
+      .width('100%')
+      .margin({ bottom: 8 })
+
+      Row() {
+        Text('Library 版本号')
+          .fontSize(16)
+          .layoutWeight(1)
+        Text(this.libraryVersion)
+          .fontSize(14)
+          .fontColor(ColorUtils.TEXT_SECONDARY)
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding(16)
+    .margin({ bottom: 10 })
+    .backgroundColor(ColorUtils.WHITE)
+    .borderRadius(12)
+  }
+
+  @Builder
   actionRow(title: string, onClick: () => void): void {
     Row() {
       Text(title)
@@ -124,6 +178,7 @@ export default struct SettingsContent {
         this.actionRow('分享固件日志', (): void => {
           this.shareFirmwareLog()
         })
+        this.versionRow()
       }
       .width('100%')
       .padding({ left: 16, right: 16 })

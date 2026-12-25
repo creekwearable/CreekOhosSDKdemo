@@ -1,4 +1,5 @@
 import {
+  CommandTypes,
   CreekLogger,
   CreekManager,
   formatGetResponse,
@@ -91,7 +92,7 @@ export default struct RingReminderPage {
   @State private ringAlarmText: string = ''
 
   private readonly sdkListener: SdkEventListener = (event: SdkEvent): void => {
-    if (event.method === 'ringReminderListen') {
+    if (event.method === CommandTypes.SDK_EVENT_RING_REMINDER_LISTEN) {
       const model = event.model as RingReminderListenEventModel | null
       if (model !== null) {
         this.ringReminderText = this.formatRingReminder(model.data)
@@ -101,12 +102,12 @@ export default struct RingReminderPage {
       }
       return
     }
-    if (event.method === 'motionRecognitionListen') {
+    if (event.method === CommandTypes.SDK_EVENT_MOTION_RECOGNITION_LISTEN) {
       const model = event.model as MotionRecognitionListenEventModel | null
       this.motionRecognitionText = model !== null ? model.toString() : event.text
       return
     }
-    if (event.method === 'ringAlarmVibrateListen') {
+    if (event.method === CommandTypes.SDK_EVENT_RING_ALARM_VIBRATE_LISTEN) {
       const model = event.model as RingAlarmVibrateListenEventModel | null
       this.ringAlarmText = model !== null ? model.toString() : event.text
     }

@@ -3,6 +3,7 @@ import common from '@ohos.app.ability.common'
 import { ColorUtils } from '../utils/ColorUtils'
 import { ToastUtil } from '../utils/ToastUtil'
 import {
+  CommandTypes,
   CreekLogger,
   CreekManager,
   SdkEvent,
@@ -36,7 +37,7 @@ export default struct AiDialPage {
   private imageBytes: Uint8Array = new Uint8Array(0)
 
   private readonly sdkListener: SdkEventListener = (event: SdkEvent): void => {
-    if (event.method === 'aiDialPcm') {
+    if (event.method === CommandTypes.SDK_EVENT_AI_DIAL_PCM) {
       // 手表录音结束回传 PCM 音频数据，App 做语音转文本后下发识别结果
       this.appendLog(`收到 PCM 音频数据: ${event.bytes.length} 字节`)
       if (this.autoReply) {
@@ -44,7 +45,7 @@ export default struct AiDialPage {
       }
       return
     }
-    if (event.method === 'aiDialText') {
+    if (event.method === CommandTypes.SDK_EVENT_AI_DIAL_TEXT) {
       // 手表确认文本，App 生成 AI 图片后下发图片数据
       this.appendLog(`收到手表确认文本: ${event.text}`)
       if (this.autoReply) {

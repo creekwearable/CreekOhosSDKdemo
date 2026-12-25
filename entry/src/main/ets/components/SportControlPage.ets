@@ -5,6 +5,7 @@ import { ColorUtils } from '../utils/ColorUtils';
 import { ToastUtil } from '../utils/ToastUtil';
 import {
   ActionType,
+  CommandTypes,
   CreekLogger,
   CreekManager,
   ExerciseControlType,
@@ -302,15 +303,15 @@ export default struct SportControlPage {
   ]
 
   private readonly sdkListener: SdkEventListener = (event: SdkEvent): void => {
-    if (event.method === 'liveSportDataListen') {
+    if (event.method === CommandTypes.SDK_EVENT_LIVE_SPORT_DATA_LISTEN) {
       this.applyLiveDataEvent(event)
       return
     }
-    if (event.method === 'liveSportControlListen') {
+    if (event.method === CommandTypes.SDK_EVENT_LIVE_SPORT_CONTROL_LISTEN) {
       this.applyControlEvent(event)
       return
     }
-    if (event.method === 'sportGpsListen') {
+    if (event.method === CommandTypes.SDK_EVENT_SPORT_GPS_LISTEN) {
       this.applyGpsEvent(event)
     }
   }
