@@ -27,6 +27,7 @@ import SportCoursePage from '../components/SportCoursePage';
 import GeoPage from '../components/GeoPage';
 import SportControlPage from '../components/SportControlPage';
 import HealthMeasurePage from '../components/HealthMeasurePage';
+import AfHealthMeasurePage from '../components/AfHealthMeasurePage';
 import RingReminderPage from '../components/RingReminderPage';
 import AiChatPage from '../components/AiChatPage';
 import AiDialPage from '../components/AiDialPage';
@@ -313,6 +314,8 @@ struct Index {
         SportControlPage()
       } else if (name === 'HealthMeasurePage') {
         HealthMeasurePage()
+      } else if (name === 'AfHealthMeasurePage') {
+        AfHealthMeasurePage()
       } else if (name === 'RingReminderPage') {
         RingReminderPage()
       } else if (name === 'AiChatPage') {

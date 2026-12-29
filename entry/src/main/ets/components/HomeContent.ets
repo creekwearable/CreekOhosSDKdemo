@@ -22,6 +22,7 @@ import {
   QuickCardType,
   ProtocolButtonCrownOperate,
   ProtocolCalendarOperate,
+  ProtocolCustomYuwellAfOperate,
   ProtocolCallSwitch,
   ProtocolConnectStatusInquireReply,
   ProtocolConnectStatusOperate,
@@ -94,7 +95,7 @@ const DIRECT_COMMAND_TYPES: string[] = [
   'setStanding', 'setFocus', 'setScreen', 'setCalendar', 'setDBUser', 'updateDBUploadStatus', 'delCourse', 'delGeo',
   'findPhoneWatch', 'setClickHealthMeasure', 'setMenstrual', 'setHotKey', 'setCard', 'setWeather', 'setMessageOnOff',
   'setMessageApp', 'setMessageReply', 'setSensorWatch', 'setWater', 'setMorning', 'setMedicineRemind',
-  'setVolumeAdjust', 'externalConnect',
+  'setVolumeAdjust', 'externalConnect', 'setAfServer',
   CommandTypes.BLUETOOTH_STATUS,
   CommandTypes.FIRMWARE_RECONNECT
 ]
@@ -204,6 +205,7 @@ export default struct HomeContent {
     { title: 'GPX路线', type: 'GeoPage' },
     { title: '运动实况', type: 'SportControlPage' },
     { title: '健康测量', type: 'HealthMeasurePage' },
+    { title: '房颤健康测量', type: 'AfHealthMeasurePage' },
     { title: '获取点测健康数据', type: CommandTypes.CLICK_HEALTH_MEASURE },
     { title: '设置点测健康数据', type: 'setClickHealthMeasure' },
     { title: '查询支持的运动类型', type: CommandTypes.SUPPORT_SPORTS },
@@ -247,6 +249,10 @@ export default struct HomeContent {
     { title: '获取压力上传状态', type: CommandTypes.STRESS_UPLOAD_STATUS },
     { title: '获取房颤PPG上传状态', type: CommandTypes.AF_PPG_UPLOAD_STATUS },
     { title: '获取房颤上传状态', type: CommandTypes.AF_UPLOAD_STATUS },
+    { title: '设置房颤服务', type: 'setAfServer' },
+    { title: '查询房颤服务', type: CommandTypes.AF_SERVER },
+    { title: '按设备获取房颤数据', type: CommandTypes.AF_DATA_BY_DEVICE },
+    { title: '按设备获取房颤PPG数据', type: CommandTypes.AF_PPG_DATA_BY_DEVICE },
     { title: '获取呼吸率上传状态', type: CommandTypes.RESPIRATORY_UPLOAD_STATUS },
     { title: '获取体温上传状态', type: CommandTypes.TEMPERATURE_UPLOAD_STATUS },
     { title: '获取授权码', type: CommandTypes.GET_AUTHORIZATION_CODE },
@@ -857,6 +863,19 @@ export default struct HomeContent {
         this.externalConnectId = this.boundDevice?.device?.id ?? this.boundDevice?.macAddress ?? ''
         this.showExternalConnectDialog = true
         return
+      case 'setAfServer': {
+        const operate = new ProtocolCustomYuwellAfOperate()
+        operate.operate = OperateType.SET
+        operate.afSwitch = SwitchType.SWITCH_ON
+        CreekManager.instance.setAfServer(operate, (ok: boolean): void => {
+          CreekLogger.info('CreekHost', `setAfServer success: %{public}s`, `${ok}`)
+          ToastUtil.show(ok ? '设置房颤服务成功' : '设置房颤服务失败')
+        }, (code: number, message: string): void => {
+          CreekLogger.error('CreekHost', `setAfServer failed: ${code}, %{public}s`, message)
+          ToastUtil.show('设置房颤服务失败')
+        })
+        return
+      }
       default:
         CreekLogger.info('CreekHost', 'unknown direct command: %{public}s', type)
     }

@@ -161,6 +161,15 @@ export default struct GetDetailPage {
       case CommandTypes.AF_PPG_DATA:
         CreekManager.instance.getAfPpgData(startTime, endTime, success, failure)
         return
+      case CommandTypes.AF_SERVER:
+        CreekManager.instance.getAfServer(success, failure)
+        return
+      case CommandTypes.AF_DATA_BY_DEVICE:
+        CreekManager.instance.getAfDataByDevice(startTime, endTime, success, failure)
+        return
+      case CommandTypes.AF_PPG_DATA_BY_DEVICE:
+        CreekManager.instance.getAfPpgDataByDevice(startTime, endTime, success, failure)
+        return
       case CommandTypes.SPORT_DATA:
         CreekManager.instance.getSportData(1000, success, failure)
         return
