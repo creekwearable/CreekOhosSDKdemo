@@ -1,7 +1,7 @@
 import { ColorUtils } from '../utils/ColorUtils';
 import { LoadingUtil } from '../utils/LoadingUtil';
 import { ToastUtil } from '../utils/ToastUtil';
-import { CreekLogger, CreekManager, ScanDevice } from 'mylibrary';
+import { CommandTypes, CreekLogger, CreekManager, ScanDevice, SdkEvent, SdkEventListener } from 'mylibrary';
 import { CreekLoadingOverlay } from '../components/CreekLoadingOverlay';
 import ScanPage, { ScanPageController } from '../components/ScanPage';
 import DeviceManagementPage, { DeviceManagementController } from '../components/DeviceManagementPage';
@@ -99,6 +99,28 @@ struct Index {
   @State scanController: ScanPageController = new ScanPageController()
   @State deviceManagementController: DeviceManagementController = new DeviceManagementController()
 
+  /** SDK 主动删除绑定设备（如授权码匹配失败）时同步首页缓存，避免仍显示数据库已不存在的设备 */
+  private readonly sdkListener: SdkEventListener = (event: SdkEvent): void => {
+    if (event.method !== CommandTypes.SDK_EVENT_DEL_DEVICE_NOTICE) {
+      return
+    }
+    CreekLogger.info('CreekHost', 'delDeviceNotice received, sync home boundDevice')
+    CreekManager.instance.getBindDevice((devices: ScanDevice[]): void => {
+      const lastBind = this.lastBindDevice(devices)
+      this.boundDevice = lastBind
+      this.refreshHomeConnectionState(lastBind)
+      // 同步 SDK 全局"当前连接设备"缓存：无绑定设备时清空，否则刷新为 lastBind，避免残留被删设备
+      if (lastBind === null) {
+        CreekManager.instance.clearConnectedDevice()
+      } else {
+        CreekManager.instance.saveConnectedDevice(lastBind)
+      }
+    }, (): void => {
+      this.boundDevice = null
+      this.isConnected = false
+    })
+  }
+
   /** loading 期间返回键只取消遮罩 */
   onBackPress(): boolean {
     if (this.showLoading) {
@@ -129,6 +151,7 @@ struct Index {
 
   /** 页面出现时初始化 */
   aboutToAppear(): void {
+    CreekManager.instance.onSdkEvent(this.sdkListener)
     CreekManager.instance.onConnectedDeviceChanged((device: ScanDevice | null): void => {
       if (device !== null) {
         this.boundDevice = device
@@ -159,6 +182,10 @@ struct Index {
         ToastUtil.show('获取绑定设备失败')
       })
     })
+  }
+
+  aboutToDisappear(): void {
+    CreekManager.instance.offSdkEvent(this.sdkListener)
   }
 
   /** 从绑定设备列表中取最后绑定设备 */
