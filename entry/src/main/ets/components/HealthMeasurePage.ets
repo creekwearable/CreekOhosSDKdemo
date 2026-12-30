@@ -1,4 +1,5 @@
 import {
+  CommonErrorCode,
   CreekManager,
   ProtocolRingClickMeasureOperate,
   RingHealthType
@@ -171,15 +172,15 @@ export default struct HealthMeasurePage {
     }
   }
 
-  private errorName(code: number): string {
+  private errorName(code: CommonErrorCode): string {
     switch (code) {
-      case 1: return '测量进行中'
-      case 2: return '测量已取消'
-      case 3: return '测量超时'
-      case 4: return '未佩戴'
-      case 5: return '测量失败'
-      case 6: return '内部错误'
-      case 7: return '蓝牙未连接'
+      case CommonErrorCode.COMMON_IN_PROGRESS: return '测量进行中'
+      case CommonErrorCode.COMMON_CANCELED: return '测量已取消'
+      case CommonErrorCode.COMMON_TIMEOUT: return '测量超时'
+      case CommonErrorCode.COMMON_NOT_WORN: return '未佩戴'
+      case CommonErrorCode.COMMON_FAILED: return '测量失败'
+      case CommonErrorCode.COMMON_INTERNAL_ERROR: return '内部错误'
+      case CommonErrorCode.COMMON_BLUETOOTH_NOT_CONNECTED: return '蓝牙未连接'
       default: return `错误码 ${code}`
     }
   }
@@ -263,10 +264,10 @@ export default struct HealthMeasurePage {
         this.lastUpdate = this.now()
         ToastUtil.success('测量完成')
       },
-      (code: number, message: string, errorType: number): void => {
+      (code: CommonErrorCode, message: string, errorType: RingHealthType): void => {
         this.measuring = false
         this.lastUpdate = this.now()
-        if (code === 2 && this.stopRequested) {
+        if (code === CommonErrorCode.COMMON_CANCELED && this.stopRequested) {
           this.statusText = '测量停止'
           this.errorText = '测量已取消'
         } else {

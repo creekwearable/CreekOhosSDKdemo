@@ -328,7 +328,7 @@ export default struct ScanPage {
                           }
                         }, (code: number, message: string): void => {
                           this.finishConnectFailure(true, code, message)
-                        })
+                        }, "")
                       }
                     }, (code: number, message: string): void => {
                       this.finishConnectFailure(true, code, message)
